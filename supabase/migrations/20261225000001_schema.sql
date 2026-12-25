@@ -308,3 +308,12 @@ create table public.sprint_retrospectives (
   updated_at timestamptz not null default now()
 );
 create index sprint_retrospectives_updated_by_idx on public.sprint_retrospectives (updated_by);
+
+-- Closed until the security migration adds policies.
+do $$
+declare t text;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('alter table public.%I enable row level security', t);
+  end loop;
+end $$;

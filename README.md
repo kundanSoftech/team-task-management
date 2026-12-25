@@ -1,116 +1,115 @@
-# Task Management for Hospitality
+# Team Task Management
 
-A task management system built for hotels, resorts, restaurants and other hospitality businesses. It helps teams across departments (housekeeping, front desk, maintenance, food & beverage, and management) assign, track and complete daily work so guests get a smooth, consistent experience.
+A task management system for teams: projects, milestones, sprints, tasks and subtasks, a shared knowledge base, a live dashboard and reports. It runs as a static site on GitHub Pages with Supabase as the only backend.
 
----
+**Live app:** https://kundansoftech.github.io/team-task-management/
 
-## Why This Project
+Access is by invitation. There is no public registration.
 
-Hospitality runs on hundreds of small tasks every day: rooms to clean, requests to answer, repairs to fix, events to set up. When these live in paper logs, group chats or someone's memory, things get missed and guests notice. This project brings every task into one place, with clear owners, deadlines and status.
+## What it does
 
-## Key Features
-
-### Task Management
-- Create, assign and prioritize tasks (Low, Medium, High, Urgent)
-- Set due dates and times, and recurring tasks (daily, weekly, monthly)
-- Track status: **To Do → In Progress → Done → Verified**
-- Attach notes, checklists and photos (for example, proof of a completed repair)
-
-### Department Workflows
-| Department | Example Tasks |
+| Area | Features |
 |---|---|
-| Housekeeping | Room cleaning, turndown service, linen changes, inspections |
-| Front Desk | Check-in / check-out prep, guest requests, wake-up calls |
-| Maintenance | Repairs, preventive maintenance, safety checks |
-| Food & Beverage | Kitchen prep, restaurant setup, room service orders |
-| Events | Banquet setup, AV checks, teardown |
-| Management | Audits, shift handovers, staff scheduling |
+| Dashboard | Ten figures, eight charts and a bar of tasks by stage. Filter by period, project and member. Superusers see the organization, everyone else sees their own work. |
+| Projects | Create, edit, archive, restore, delete, members, progress, activity |
+| Milestones | Dates, owner, status, timeline, progress; overdue ones show as delayed |
+| Sprints | Goal, dates, board, backlog, points, report, retrospective, start and complete |
+| Tasks | List, grid, board (drag and drop) and calendar (month, week, day). Several assignees, subtasks, files, comments, tags, hours, story points, activity. The chosen view is remembered. |
+| Knowledge base | Markdown notes and saved commands with highlighting, copy, tags, pinning, private or shared |
+| Team | Invite, roles, activate and deactivate, project access, reset links, task counts |
+| Reports | Team, individual, project and sprint. Period, project, sprint, member, status and priority filters. CSV and print or PDF. Superusers only. |
+| Everywhere | Search (⌘K or Ctrl+K), quick create, notifications, light and dark themes, phone to desktop |
 
-### Room & Guest Requests
-- Link tasks to room numbers and room status (Vacant, Occupied, Dirty, Clean, Inspected, Out of Order)
-- Log guest requests (extra towels, late checkout, special amenities) and route them to the right team
-- Track response and completion time for each request
+## Set it up
 
-### Staff & Shifts
-- Role-based access: Admin, Manager, Supervisor, Staff
-- Shift-based task assignment and shift handover notes
-- Workload view so supervisors can balance tasks across the team
+### 1. Supabase
 
-### Notifications
-- Real-time alerts for new, overdue and urgent tasks
-- Escalation to a supervisor when a task passes its deadline
+1. Create a project and run the files in `supabase/migrations/` in order (SQL editor, or `supabase db push`).
+2. Deploy the Edge Function: `supabase functions deploy manage-members --no-verify-jwt`. The function checks the caller itself. Supabase supplies its keys; there is nothing to configure.
+3. In **Authentication > Sign In / Providers**, turn off **Allow new users to sign up**. The database also refuses uninvited accounts once a superuser exists, so this is a second lock.
+4. In **Authentication > URL Configuration**, set the Site URL to the live address and add `<live address>/set-password/` to the redirect URLs. "Forgot password" emails need this.
 
-### Reports & Analytics
-- Task completion rates by department, staff member and shift
-- Average response time for guest requests
-- Maintenance history per room or asset
-- Exportable reports (CSV / PDF)
+### 2. Create the first superuser (once)
 
-## User Roles
+1. **Authentication > Users > Add user > Create new user**: enter your email and a strong password, and tick **Auto Confirm User**.
+2. In the **SQL editor** run:
 
-| Role | Permissions |
-|---|---|
-| **Admin** | Manage properties, departments, users and settings |
-| **Manager** | View all departments, reports and analytics; create and assign tasks |
-| **Supervisor** | Assign tasks within their department, verify completed work |
-| **Staff** | View and update their own assigned tasks |
+   ```sql
+   select private.bootstrap_superuser('you@example.com', 'Your organization');
+   ```
 
-## Example Workflow
+3. Sign in on the live app.
 
-1. A guest calls the front desk asking for extra pillows in **Room 304**.
-2. The front desk agent creates a **Guest Request** task and assigns it to Housekeeping.
-3. The housekeeping attendant on shift gets a notification and marks it **In Progress**.
-4. Once delivered, the attendant marks it **Done**.
-5. The supervisor reviews and marks it **Verified**; the response time is logged for reporting.
+The function works once: it refuses to run when any superuser exists, and it can't be reached through the API.
 
-## Suggested Tech Stack
+### 3. Invite people
 
-> The stack below is a starting point and can be changed to fit the team.
+**Team > Invite member**: enter the email, role and projects, then send the person the one-time link you get. They choose a password and they're in. The invitation lasts 7 days; Supabase's own link lifetime (Email OTP Expiration, 1 hour by default) also applies, so raise it in the Auth settings or make a new link from the member's menu.
 
-- **Frontend:** React / Next.js with Tailwind CSS
-- **Backend:** Node.js (Express or NestJS)
-- **Database:** PostgreSQL (or Supabase)
-- **Authentication:** Role-based auth (JWT or Supabase Auth)
-- **Real-time:** WebSockets / Supabase Realtime for live task updates
-- **Mobile:** Responsive web app, optional React Native app for staff on the floor
+Links are shared by you rather than emailed because Supabase's built-in mail only reaches your own Supabase team and is limited to a few messages an hour. To send email, including "Forgot password", connect an SMTP provider in the Auth settings. Until then, use **Create password reset link** in the member's menu.
 
-## Getting Started
+## Configuration
+
+| Variable | Where | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `.env.local`, repository secret | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `.env.local`, repository secret | Publishable (`sb_publishable_…`) or anon key. Public by design. |
+| `NEXT_PUBLIC_BASE_PATH` | set by the workflow | `/team-task-management` on github.io, empty on a custom domain |
+
+Never put the service role key in any of these. The build fails if one is found in the output.
+
+## Develop
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd task-management
-
-# Install dependencies
 npm install
-
-# Set up environment variables
-cp .env.example .env
-
-# Start the development server
+cp .env.local.example .env.local   # fill in both values
 npm run dev
 ```
 
-## Roadmap
+### Tests
 
-- [ ] Core task creation, assignment and status tracking
-- [ ] Department and role management
-- [ ] Room status board
-- [ ] Guest request module
-- [ ] Notifications and escalations
-- [ ] Reports and analytics dashboard
-- [ ] Mobile app for staff
-- [ ] Multi-property support
-- [ ] Integration with Property Management Systems (PMS)
+They run on your machine against a real Postgres 17 and PostgREST, never against the live project (`brew install postgresql@17 postgrest`, plus Google Chrome).
 
-## Contributing
+```bash
+npm run test:db            # 71 permission and reporting checks
+./tests/local/up.sh        # build and start the local stack, leave it running
+npm run test:e2e           # 51 browser checks, in another terminal
+npm run typecheck && npm run lint
+```
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Commit your changes: `git commit -m "Add your feature"`
-4. Push to the branch: `git push origin feature/your-feature`
-5. Open a pull request
+`tests/fingerprint.sql` prints hashes of the schema, policies, functions and grants, to confirm that two databases match.
 
-## License
+## Deployment
 
-This project is licensed under the MIT License.
+`.github/workflows/deploy.yml` runs on every push to `main` and on demand: install, type-check, lint, build, check the output, publish. A failure at any step stops the deployment.
+
+For a new repository: add the two secrets under **Settings > Secrets and variables > Actions**, and choose **GitHub Actions** as the source under **Settings > Pages**. For a custom domain, set it under **Settings > Pages**; the workflow picks up the new base path on the next run. Update the Supabase URLs too.
+
+## Roles
+
+| | Superuser | Project manager | Team lead | Member |
+|---|---|---|---|---|
+| Projects they can see | All | Theirs | Theirs | Theirs |
+| Create projects | Yes | Yes, as manager | No | No |
+| Edit projects, sprints, milestones, tasks | All | In their projects | In their projects | No |
+| Update tasks assigned to them | Yes | Yes | Yes | Status, hours, description |
+| Delete projects, manage members, reports | Yes | No | No | No |
+
+The database enforces all of this. See [docs/DATABASE.md](docs/DATABASE.md) for tables, policies and how figures are calculated.
+
+## Known limits
+
+- **Supabase free plan:** a project pauses after about a week without activity; 500 MB database, 1 GB files, no automatic backups. Check the current terms before relying on it.
+- **Deadline reminders** are created when a person opens the app, not on a schedule. Notifications refresh every two minutes while the page is visible.
+- **PDF** export uses the browser's print dialog.
+- **Private notes** are private from superusers too.
+- Two people editing the same task at once: the last save wins.
+- GitHub Pages on a free plan needs a public repository. The code is public; the data isn't.
+
+## Growing further
+
+1. Connect SMTP, and move to a paid Supabase plan for backups and no pausing.
+2. Replace on-load reminders with `pg_cron` and an email function.
+3. Use Supabase Realtime for notifications and boards.
+4. Past roughly 100,000 tasks, store daily report totals instead of computing them on request.
+5. More organizations need no schema change; add an organization switcher to the header.
