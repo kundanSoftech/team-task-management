@@ -27,7 +27,7 @@ export function TaskBoard({ orgId, filters }: { orgId: string; filters: TaskFilt
     loadTasks(taskQuery(orgId, filters).neq("status", "cancelled").order("position").order("id").limit(LIMIT)));
 
   const tasks = (query.data?.tasks ?? []).map((t) => ({ ...t, ...moves[t.id] })).sort((a, b) => a.position - b.position);
-  const canMove = (t: Task) => manages(t.project_id) || t.task_assignees.some((a) => a.user_id === me.id);
+  const canMove = (t: Task) => manages(t.project_id) || t.created_by === me.id || t.task_assignees.some((a) => a.user_id === me.id);
 
   async function move(id: string, status: TaskStatus, before: string | null) {
     const task = tasks.find((t) => t.id === id);

@@ -84,16 +84,19 @@ function usePeopleOptions() {
 }
 
 function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Partial<Task>; close: () => void }) {
-  const { managed, manages } = useProjects();
+  const me = useMe();
+  const { name } = useMembers();
+  const { projects: visible, managed, manages } = useProjects();
   const base = record ?? defaults;
-  const full = !record || manages(record.project_id); // assignees may only edit progress fields
+  const full = !record || manages(record.project_id) || record.created_by === me.id; // other assignees may only edit progress fields
   const { v, set, errors, setErrors } = useDraft({
-    project_id: base?.project_id ?? (managed.length === 1 ? managed[0].id : null) as string | null, milestone_id: base?.milestone_id ?? null, sprint_id: base?.sprint_id ?? null,
+    project_id: base?.project_id ?? (visible.length === 1 ? visible[0].id : null) as string | null, milestone_id: base?.milestone_id ?? null, sprint_id: base?.sprint_id ?? null,
     title: base?.title ?? "", description: base?.description ?? "", priority: base?.priority ?? "medium", status: base?.status ?? "todo",
     start_date: base?.start_date ?? null, due_date: base?.due_date ?? null, estimated_hours: base?.estimated_hours ?? null,
     actual_hours: base?.actual_hours ?? null, story_points: base?.story_points ?? null,
     people: record?.task_assignees.map((a) => a.user_id) ?? [], tags: record?.task_tags.map((t) => t.tag).join(", ") ?? "",
   });
+  const assigns = v.project_id ? manages(v.project_id) : managed.length > 0; // only leads choose people; the database assigns a member's own task to them
   const { busy, run } = useAction();
   const plan = useQuery(v.project_id ? `plan-options:${v.project_id}` : null, async () => {
     const [milestones, sprints] = await Promise.all([
@@ -110,19 +113,19 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
     const { people, tags, ...task } = v;
     const fields = full ? task : { status: v.status, description: v.description, actual_hours: v.actual_hours };
     const ok = await run(() => must(supabase.rpc("save_task", {
-      p_id: record?.id ?? null, p_task: fields, p_assignees: full ? people : null, p_tags: full ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
+      p_id: record?.id ?? null, p_task: fields, p_assignees: full && assigns ? people : null, p_tags: full ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
     })), record ? "Task saved" : "Task created");
     if (ok) close();
   }
-  const projects = record && !managed.some((p) => p.id === record.project_id) && record.project ? [...managed, record.project] : managed;
+  const projects = !record ? visible : !managed.some((p) => p.id === record.project_id) && record.project ? [...managed, record.project] : managed;
 
   return (
     <form onSubmit={submit} className={grid} noValidate>
       {full && <Field label="Title" error={errors.title} className="col-span-full">{(id) => <Input id={id} autoFocus maxLength={240} className="bg-card" value={v.title} onChange={(e) => set({ title: e.target.value })} />}</Field>}
       <Field label="Description" className="col-span-full">{(id) => <MarkdownField id={id} value={v.description} onChange={(description) => set({ description })} />}</Field>
       {full && <>
-        <Field label="Project" error={errors.project_id}>{(id) => <Pick id={id} label="Choose a project" className="w-full" value={v.project_id} onChange={(project_id) => set({ project_id, milestone_id: null, sprint_id: null })} items={projects.map((p) => ({ value: p.id, label: p.name }))} />}</Field>
-        <Field label="Assigned to">{(id) => <PeoplePick id={id} value={v.people} onChange={(people) => set({ people })} />}</Field>
+        <Field label="Project" error={errors.project_id}>{(id) => <Pick id={id} label="Choose a project" className="w-full" disabled={!!record && !manages(record.project_id)} value={v.project_id} onChange={(project_id) => set({ project_id, milestone_id: null, sprint_id: null })} items={projects.map((p) => ({ value: p.id, label: p.name }))} />}</Field>
+        <Field label="Assigned to">{(id) => assigns ? <PeoplePick id={id} value={v.people} onChange={(people) => set({ people })} /> : <Input id={id} disabled className="bg-card" value={record ? v.people.map(name).join(", ") || "Nobody" : "You"} />}</Field>
         <Field label="Milestone">{(id) => <Pick id={id} label="Milestone" className="w-full" empty="No milestone" disabled={!v.project_id} value={v.milestone_id} onChange={(milestone_id) => set({ milestone_id })} items={(plan.data?.milestones ?? []).map((m) => ({ value: m.id, label: m.name }))} />}</Field>
         <Field label="Sprint">{(id) => <Pick id={id} label="Sprint" className="w-full" empty="No sprint" disabled={!v.project_id} value={v.sprint_id} onChange={(sprint_id) => set({ sprint_id })} items={(plan.data?.sprints ?? []).filter((s) => s.status === "planned" || s.status === "active" || s.id === v.sprint_id).map((s) => ({ value: s.id, label: s.name }))} />}</Field>
       </>}

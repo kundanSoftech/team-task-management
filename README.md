@@ -71,9 +71,9 @@ npm run dev
 They run on your machine against a real Postgres 17 and PostgREST, never against the live project (`brew install postgresql@17 postgrest`, plus Google Chrome).
 
 ```bash
-npm run test:db            # 71 permission and reporting checks
+npm run test:db            # 88 permission and reporting checks
 ./tests/local/up.sh        # build and start the local stack, leave it running
-npm run test:e2e           # 51 browser checks, in another terminal
+npm run test:e2e           # 52 browser checks, in another terminal
 npm run typecheck && npm run lint
 ```
 
@@ -91,7 +91,10 @@ For a new repository: add the two secrets under **Settings > Secrets and variabl
 |---|---|---|---|---|
 | Projects they can see | All | Theirs | Theirs | Theirs |
 | Create projects | Yes | Yes, as manager | No | No |
-| Edit projects, sprints, milestones, tasks | All | In their projects | In their projects | No |
+| Create tasks | Yes | In their projects | In their projects | In their projects, assigned to themselves |
+| Edit tasks | All | In their projects | In their projects | Tasks they created |
+| Edit projects, sprints, milestones | All | In their projects | In their projects | No |
+| Assign, move and delete tasks | All | In their projects | In their projects | No |
 | Update tasks assigned to them | Yes | Yes | Yes | Status, hours, description |
 | Delete projects, manage members, reports | Yes | No | No | No |
 

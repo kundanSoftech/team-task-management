@@ -51,7 +51,7 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
   const confirm = useConfirm();
   const { busy, run } = useAction();
   const manager = manages(task.project_id);
-  const editor = manager || task.task_assignees.some((a) => a.user_id === me.id);
+  const editor = manager || task.created_by === me.id || task.task_assignees.some((a) => a.user_id === me.id);
 
   const duplicate = () => run(async () => {
     const { project_id, milestone_id, sprint_id, description, priority, start_date, due_date, estimated_hours, story_points } = task;

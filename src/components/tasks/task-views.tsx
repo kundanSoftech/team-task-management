@@ -95,7 +95,7 @@ const COLUMNS = [
 function TaskPages({ orgId, filters, grid, filtered }: { orgId: string; filters: TaskFilters; grid: boolean; filtered: boolean }) {
   const { get, set, openTask } = useParamState();
   const open = useForms();
-  const { managed } = useProjects();
+  const { projects } = useProjects();
   const page = Math.max(0, Number(get("page") ?? 0) || 0);
   const requested = get("sort") ?? "";
   const sort = COLUMNS.some((c) => c.key && c.key === requested) ? requested : "created_at";
@@ -109,8 +109,8 @@ function TaskPages({ orgId, filters, grid, filtered }: { orgId: string; filters:
     <Load query={query} rows={6}>
       {!tasks.length ? (
         page > 0 ? <Empty title="No tasks on this page" action={<Button variant="outline" onClick={() => set({ page: null })}>Back to the first page</Button>} />
-          : <Empty title={filtered ? "No tasks match these filters" : "No tasks yet"} action={!filtered && managed.length > 0 && <Button onClick={() => open({ kind: "task", defaults: { project_id: filters.project, sprint_id: filters.sprint === "none" ? null : filters.sprint } })}>Create task</Button>}>
-            {filtered ? "Clear a filter to see more." : managed.length ? "Create the first task to get work moving." : "Tasks appear here once someone assigns you to a project."}
+          : <Empty title={filtered ? "No tasks match these filters" : "No tasks yet"} action={!filtered && projects.length > 0 && <Button onClick={() => open({ kind: "task", defaults: { project_id: filters.project, sprint_id: filters.sprint === "none" ? null : filters.sprint } })}>Create task</Button>}>
+            {filtered ? "Clear a filter to see more." : projects.length ? "Create the first task to get work moving." : "Tasks appear here once someone assigns you to a project."}
           </Empty>
       ) : grid ? (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

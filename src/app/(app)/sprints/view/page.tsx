@@ -78,7 +78,7 @@ function Backlog({ sprint, all, manager }: { sprint: Sprint; all: Sprint[]; mana
   );
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title={`In this sprint (${inside.data?.count ?? 0})`} action={manager && <Button size="sm" variant="outline" onClick={() => form({ kind: "task", defaults: { project_id: sprint.project_id, sprint_id: sprint.id } })}>Create task</Button>}>
+      <Panel title={`In this sprint (${inside.data?.count ?? 0})`} action={<Button size="sm" variant="outline" onClick={() => form({ kind: "task", defaults: { project_id: sprint.project_id, sprint_id: sprint.id } })}>Create task</Button>}>
         <Load query={inside} rows={2}>{inside.data?.tasks.length ? rows(inside.data.tasks) : <p className="text-sm text-muted-foreground">Move tasks here from the backlog.</p>}</Load></Panel>
       <Panel title={`Project backlog (${outside.data?.count ?? 0})`}><Load query={outside} rows={2}>{outside.data?.tasks.length ? rows(outside.data.tasks) : <p className="text-sm text-muted-foreground">Every open task is in a sprint.</p>}</Load></Panel>
     </div>

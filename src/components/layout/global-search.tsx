@@ -25,9 +25,9 @@ const KINDS: Record<string, { label: string; icon: typeof Search; href: (id: str
 
 function useQuickActions(): { label: string; request: FormRequest }[] {
   const { canCreateProjects } = useMe();
-  const { managed } = useProjects();
+  const { projects, managed } = useProjects();
   return [
-    ...(managed.length ? [{ label: "Create task", request: { kind: "task" } as const }] : []),
+    ...(projects.length ? [{ label: "Create task", request: { kind: "task" } as const }] : []),
     ...(canCreateProjects ? [{ label: "Create project", request: { kind: "project" } as const }] : []),
     ...(managed.length ? [{ label: "Create milestone", request: { kind: "milestone" } as const }, { label: "Create sprint", request: { kind: "sprint" } as const }] : []),
     { label: "Add note", request: { kind: "note" } }, { label: "Save command", request: { kind: "command" } },

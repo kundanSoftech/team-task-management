@@ -54,7 +54,7 @@ select t.denied('member cannot run team report', $$select public.report('team', 
 select t.denied('member cannot edit task of another', $$update public.tasks set status = 'completed' where id = t.id('ben')$$) \g /dev/null
 select t.denied('member cannot retitle own task', $$update public.tasks set title = 'hacked' where id = t.id('shared')$$) \g /dev/null
 select t.denied('member cannot reassign', $$insert into public.task_assignees values (t.id('ben'), auth.uid())$$) \g /dev/null
-select t.denied('member cannot create task', $$insert into public.tasks (project_id, number, title) values (t.id('pa'), 0, 'x')$$) \g /dev/null
+select t.denied('member cannot create task in a project they are not on', $$insert into public.tasks (project_id, number, title) values (t.id('pb'), 0, 'x')$$) \g /dev/null
 select t.denied('member cannot delete task', $$delete from public.tasks where id = t.id('shared')$$) \g /dev/null
 select t.denied('member cannot create project', $$insert into public.projects (organization_id, name, code) values (t.id('org'), 'X', 'XX')$$) \g /dev/null
 select t.denied('member cannot promote self', $$update public.organization_members set role = 'superuser' where user_id = auth.uid()$$) \g /dev/null
@@ -118,6 +118,31 @@ select t.login(4) \g /dev/null
 select t.eq('reassignment is notified', $$select count(*) from public.notifications where type = 'task_reassigned'$$, '1') \g /dev/null
 select t.login(3) \g /dev/null
 select t.eq('deactivated member loses all access', 'select (select count(*) from public.projects) + (select count(*) from public.tasks) + (select count(*) from public.saved_notes) + (select count(*) from public.notifications)', '0') \g /dev/null
+-- Asha creates a task of their own
+select t.login(2) \g /dev/null
+insert into t.ids select 'own', public.save_task(null, jsonb_build_object('project_id', t.id('pa'), 'title', 'Asha idea'), null, array['Idea']);
+select t.eq('member-created task is assigned to its creator', $$select string_agg(user_id::text, ',') from public.task_assignees where task_id = t.id('own')$$, '00000000-0000-0000-0000-000000000002') \g /dev/null
+select t.eq('member can tag own new task', $$select string_agg(tag, ',') from public.task_tags where task_id = t.id('own')$$, 'idea') \g /dev/null
+select t.denied('member cannot create a task for someone else', $$select public.save_task(null, jsonb_build_object('project_id', t.id('pa'), 'title', 'x'), array['00000000-0000-0000-0000-000000000004']::uuid[], null)$$) \g /dev/null
+select t.ok('creator edits title, dates, sprint and tags', $$select public.save_task(t.id('own'), jsonb_build_object('title', 'Asha plan', 'priority', 'high', 'due_date', current_date, 'sprint_id', t.id('sa')), null, array['plan'])$$) \g /dev/null
+select t.eq('creator edits are saved', $$select title || priority || (sprint_id = t.id('sa')) from public.tasks where id = t.id('own')$$, 'Asha planhightrue') \g /dev/null
+select t.denied('creator cannot assign others', $$insert into public.task_assignees values (t.id('own'), '00000000-0000-0000-0000-000000000004')$$) \g /dev/null
+select t.denied('creator cannot unassign', $$delete from public.task_assignees where task_id = t.id('own')$$) \g /dev/null
+select t.denied('creator cannot delete the task', $$delete from public.tasks where id = t.id('own')$$) \g /dev/null
+select t.denied('creator cannot move the task to another project', $$update public.tasks set project_id = t.id('pb') where id = t.id('own')$$) \g /dev/null
+select t.denied('member still cannot edit tasks of others', $$update public.tasks set title = 'x' where id = t.id('ben')$$) \g /dev/null
+select t.denied('member still cannot tag tasks of others', $$insert into public.task_tags values (t.id('ben'), 'x')$$) \g /dev/null
+select t.login(1) \g /dev/null
+select t.ok('lead reassigns a member task', $$select public.save_task(t.id('own'), '{}', array['00000000-0000-0000-0000-000000000004']::uuid[], null)$$) \g /dev/null
+select t.login(2) \g /dev/null
+select t.ok('creator still edits after reassignment', $$update public.tasks set title = 'Asha plan 2' where id = t.id('own')$$) \g /dev/null
+select t.ok('creator still adds subtasks after reassignment', $$insert into public.subtasks (task_id, title) values (t.id('own'), 'Step')$$) \g /dev/null
+select t.login(1) \g /dev/null
+select t.ok('remove member from project', $$delete from public.project_members where project_id = t.id('pa') and user_id = '00000000-0000-0000-0000-000000000002'$$) \g /dev/null
+select t.login(2) \g /dev/null
+select t.denied('creator removed from the project loses the task', $$update public.tasks set title = 'x' where id = t.id('own')$$) \g /dev/null
+select t.denied('removed member cannot create tasks there', $$insert into public.tasks (project_id, number, title) values (t.id('pa'), 0, 'x')$$) \g /dev/null
+
 select t.login(1) \g /dev/null
 select t.ok('delete project with content', $$delete from public.projects where id = t.id('pa')$$) \g /dev/null
 select t.eq('deletion is audited', $$select count(*) from public.task_activity_logs where action = 'deleted' and entity_type = 'project'$$, '1') \g /dev/null

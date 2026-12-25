@@ -72,7 +72,7 @@ export default function ProjectPage() {
             <Panel title="Record"><p className="flex items-center gap-2 text-sm text-muted-foreground">Created {showDate(project.created_at)}{project.created_by && <> by <Person id={project.created_by} /></>}</p><p className="mt-1 text-sm text-muted-foreground">Updated {showDate(project.updated_at)}</p></Panel>
           </div>
         </TabsContent>
-        <TabsContent value="tasks" className="pt-4">{manager && <Button className="mb-3" onClick={() => form({ kind: "task", defaults: { project_id: id } })}>Create task</Button>}<TaskViews fixed={{ project: id }} /></TabsContent>
+        <TabsContent value="tasks" className="pt-4"><Button className="mb-3" onClick={() => form({ kind: "task", defaults: { project_id: id } })}>Create task</Button><TaskViews fixed={{ project: id }} /></TabsContent>
         <TabsContent value="milestones" className="pt-4"><PlanTab kind="milestone" project={id} /></TabsContent>
         <TabsContent value="sprints" className="pt-4"><PlanTab kind="sprint" project={id} /></TabsContent>
         <TabsContent value="activity" className="max-w-2xl pt-4"><Panel><ActivityList by="project_id" value={id} /></Panel></TabsContent>

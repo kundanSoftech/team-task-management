@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useProjects } from "@/lib/permissions/auth";
 
 export default function TasksPage() {
-  const { managed } = useProjects();
+  const { projects } = useProjects();
   const form = useForms();
-  return <><PageHeader title="Tasks">{managed.length > 0 && <Button onClick={() => form({ kind: "task" })}>Create task</Button>}</PageHeader><TaskViews /></>;
+  return <><PageHeader title="Tasks">{projects.length > 0 && <Button onClick={() => form({ kind: "task" })}>Create task</Button>}</PageHeader><TaskViews /></>;
 }
