@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test:db": "./tests/run-sql.sh",
     "postbuild": "./tests/check-build.sh",
-    "test:e2e": "./tests/e2e.sh"
+    "test:e2e": "./tests/e2e.sh",
+    "test:live": "node tests/live.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

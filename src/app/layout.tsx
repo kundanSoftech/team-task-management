@@ -8,9 +8,9 @@ const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] })
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "Projects, milestones, sprints, tasks and shared knowledge in one place.",
-  robots: { index: false },
   referrer: "no-referrer", // invitation and reset links carry one-time tokens
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
