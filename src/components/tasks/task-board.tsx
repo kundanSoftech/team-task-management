@@ -11,7 +11,7 @@ import { errorMessage, mustChange, supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Task, TaskStatus } from "@/types";
 import { loadTasks, type TaskFilters, taskKey, taskQuery } from "./data";
-import { DueDate } from "./task-views";
+import { TaskDate } from "./task-views";
 
 const LIMIT = 500;
 type Moves = Record<string, { status: TaskStatus; position: number }>;
@@ -79,7 +79,7 @@ export function TaskBoard({ orgId, filters }: { orgId: string; filters: TaskFilt
                       <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span className="truncate">{t.project?.name}</span><span className="shrink-0 whitespace-nowrap tabular-nums">{taskKey(t)}</span></div>
                       <button type="button" onClick={() => openTask(t.id)} className="block w-full text-left text-sm font-medium outline-none hover:underline focus-visible:underline">{t.title}</button>
                       <div className="flex flex-wrap items-center justify-between gap-2"><Pill kind="priority" value={t.priority} />{t.story_points != null && <span className="text-xs text-muted-foreground">{t.story_points} pts</span>}</div>
-                      <div className="flex items-center justify-between gap-2"><People ids={t.task_assignees.map((a) => a.user_id)} />{t.due_date && <DueDate task={t} compact />}</div>
+                      <div className="flex items-center justify-between gap-2"><People ids={t.task_assignees.map((a) => a.user_id)} /><TaskDate task={t} /></div>
                       {movable && <Pick label={`Move ${t.title}`} className="h-7 w-full text-xs xl:hidden" value={t.status} onChange={(s) => void move(t.id, s as TaskStatus, null)} items={BOARD_COLUMNS.map((s) => ({ value: s, label: TASK_STATUS[s].label }))} />}
                     </li>
                   );

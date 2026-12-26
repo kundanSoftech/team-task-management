@@ -16,7 +16,7 @@ export type Project = {
   id: string; organization_id: string; name: string; code: string; description: string; manager_id: string | null;
   start_date: string | null; end_date: string | null; priority: Priority; status: ProjectStatus; created_by: string | null;
   created_at: string; updated_at: string;
-  total_tasks: number; completed_tasks: number; overdue_tasks: number; progress: number; member_count: number;
+  total_tasks: number; completed_tasks: number; progress: number; member_count: number;
 };
 export type Milestone = {
   id: string; project_id: string; name: string; description: string; owner_id: string | null; start_date: string | null; due_date: string | null;
@@ -28,7 +28,7 @@ export type Sprint = {
 };
 export type Task = {
   id: string; project_id: string; number: number; milestone_id: string | null; sprint_id: string | null; title: string; description: string;
-  priority: Priority; status: TaskStatus; start_date: string | null; due_date: string | null; estimated_hours: number | null; actual_hours: number | null;
+  priority: Priority; status: TaskStatus; start_date: string | null; estimated_hours: number | null; actual_hours: number | null;
   story_points: number | null; position: number; created_by: string | null; created_at: string; updated_at: string; completed_at: string | null;
   project: { id: string; name: string; code: string } | null;
   sprint: { id: string; name: string } | null;
@@ -39,7 +39,7 @@ export type Task = {
 };
 export type Subtask = {
   id: string; task_id: string; title: string; description: string; assignee_id: string | null; priority: Priority; status: TaskStatus;
-  due_date: string | null; created_by: string | null; created_at: string; completed_at: string | null;
+  created_by: string | null; created_at: string; completed_at: string | null;
 };
 export type Comment = { id: string; task_id: string; created_by: string | null; body: string; created_at: string; updated_at: string };
 export type Attachment = { id: string; file_name: string; storage_path: string; size_bytes: number; created_by: string | null; created_at: string };

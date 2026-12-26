@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Failed, Panel, Pill } from "@/components/shared";
@@ -9,7 +9,7 @@ import { TASK_STATUS, TONE_CLASS } from "@/config/constants";
 import { useParamState, usePreference } from "@/hooks/use-params";
 import { useQuery } from "@/hooks/use-query";
 import { cn } from "@/lib/utils";
-import { isOverdue, isoDate, shortDate, today } from "@/lib/utils/dates";
+import { isoDate, taskDays, today } from "@/lib/utils/dates";
 import type { Task } from "@/types";
 import { loadTasks, type TaskFilters, taskKey, taskQuery } from "./data";
 
@@ -26,28 +26,24 @@ export function TaskCalendar({ orgId, filters }: { orgId: string; filters: TaskF
   const [s, e] = [isoDate(first), isoDate(last)];
   const key = `${orgId}:${JSON.stringify(filters)}`;
   const query = useQuery(orgId ? `calendar:${key}:${s}:${e}` : null, () => loadTasks(taskQuery(orgId, filters)
-    .or(`and(start_date.lte.${e},due_date.gte.${s}),and(start_date.is.null,due_date.gte.${s},due_date.lte.${e}),and(due_date.is.null,start_date.gte.${s},start_date.lte.${e})`)
-    .order("due_date").limit(500)));
-  const side = useQuery(orgId ? `deadlines:${key}` : null, async () => {
-    const [late, soon] = await Promise.all((["overdue", "week"] as const).map((due) => loadTasks(taskQuery(orgId, { ...filters, due }).order("due_date").limit(8))));
-    return { late, soon };
-  });
+    .or(`and(start_date.gte.${s},start_date.lte.${e}),and(completed_at.gte."${startOfDay(first).toISOString()}",completed_at.lt."${startOfDay(addDays(last, 1)).toISOString()}")`)
+    .order("start_date").limit(500)));
   const tasks = query.data?.tasks ?? [];
-  const on = (day: string) => tasks.filter((t) => (t.start_date ?? t.due_date)! <= day && (t.due_date ?? t.start_date)! >= day);
+  // A task appears on the day it started and on the day it was completed.
+  const on = (day: string) => tasks.filter((t) => { const { start, end } = taskDays(t); return start === day || end === day; });
   const step = (n: number) => setCursor(mode === "month" ? addMonths(cursor, n) : mode === "week" ? addWeeks(cursor, n) : addDays(cursor, n));
   const days = eachDayOfInterval({ start: first, end: last });
   const heading = mode === "month" ? format(cursor, "MMMM yyyy") : mode === "week" ? `${format(first, "d MMM")} to ${format(last, "d MMM yyyy")}` : format(cursor, "EEEE, d MMMM yyyy");
 
   const chip = (t: Task, day: string) => (
     <button key={t.id} type="button" onClick={() => openTask(t.id)} title={`${taskKey(t)} ${t.title} (${TASK_STATUS[t.status].label})`}
-      className={cn("block w-full truncate rounded px-1.5 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring", TONE_CLASS[isOverdue(t) ? "red" : TASK_STATUS[t.status].tone], t.status === "completed" && "line-through")}>
-      {t.title}{t.due_date === day && t.status !== "completed" && <span className="font-semibold"> (due)</span>}
+      className={cn("block w-full truncate rounded px-1.5 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring", TONE_CLASS[TASK_STATUS[t.status].tone], taskDays(t).end === day && "line-through")}>
+      {t.title}{taskDays(t).end === day && <span className="font-semibold"> (completed)</span>}
     </button>
   );
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_17rem]">
-      <div className="min-w-0">
+    <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" size="icon" aria-label={`Previous ${mode}`} onClick={() => step(-1)}><ChevronLeft /></Button>
           <Button variant="outline" size="icon" aria-label={`Next ${mode}`} onClick={() => step(1)}><ChevronRight /></Button>
@@ -61,7 +57,7 @@ export function TaskCalendar({ orgId, filters }: { orgId: string; filters: TaskF
           <Panel>
             {on(s).length ? <ul className="divide-y">{on(s).map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.title}</button><span className="flex gap-2"><Pill kind="priority" value={t.priority} /><Pill kind="task" value={t.status} /></span></li>))}</ul>
-              : <p className="py-8 text-center text-sm text-muted-foreground">{query.loading ? "Loading" : "Nothing scheduled for this day"}</p>}
+              : <p className="py-8 text-center text-sm text-muted-foreground">{query.loading ? "Loading" : "No tasks started or completed on this day"}</p>}
           </Panel>
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card">
@@ -80,15 +76,6 @@ export function TaskCalendar({ orgId, filters }: { orgId: string; filters: TaskF
             </div>
           </div>
         )}
-      </div>
-      <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
-        {([["Overdue", side.data?.late, "Nothing is overdue"], ["Due in the next 7 days", side.data?.soon, "No deadlines this week"]] as const).map(([title, list, none]) => (
-          <Panel key={title} title={`${title}${list?.count ? ` (${list.count})` : ""}`}>
-            {list?.tasks.length ? <ul className="space-y-2.5">{list.tasks.map((t) => <li key={t.id} className="flex items-baseline justify-between gap-2 text-sm"><button type="button" onClick={() => openTask(t.id)} className="truncate text-left hover:underline">{t.title}</button><span className="shrink-0 text-xs text-muted-foreground">{shortDate(t.due_date!)}</span></li>)}</ul>
-              : <p className="text-sm text-muted-foreground">{side.error ?? (list ? none : "Loading")}</p>}
-          </Panel>
-        ))}
-      </div>
     </div>
   );
 }

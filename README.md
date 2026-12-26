@@ -10,11 +10,11 @@ Access is by invitation. There is no public registration.
 
 | Area | Features |
 |---|---|
-| Dashboard | Ten figures, eight charts and a bar of tasks by stage. Filter by period, project and member. Superusers see the organization, everyone else sees their own work. |
+| Dashboard | Nine figures, eight charts and a bar of tasks by stage. Filter by period, project and member. Superusers see the organization, everyone else sees their own work. |
 | Projects | Create, edit, archive, restore, delete, members, progress, activity |
-| Milestones | Dates, owner, status, timeline, progress; overdue ones show as delayed |
+| Milestones | Dates, owner, status, timeline, progress; unfinished ones past their date show as delayed |
 | Sprints | Goal, dates, board, backlog, points, report, retrospective, start and complete |
-| Tasks | List, grid, board (drag and drop) and calendar (month, week, day). Several assignees, subtasks, files, comments, tags, hours, story points, activity. The chosen view is remembered. Completing a task asks whether it was tested. |
+| Tasks | List, grid, board (drag and drop) and calendar (month, week, day). Several assignees, subtasks, files, comments, tags, hours, story points, activity. The chosen view is remembered. Tasks have no due dates: the start date is the day a task is added (it can be changed), and the end date is recorded on completion. Completing a task asks whether it was tested. |
 | Knowledge base | Markdown notes and saved commands with highlighting, copy, tags, pinning, private or shared |
 | Team | Invite, roles, activate and deactivate, project access, reset links, task counts |
 | Reports | Team, individual, project and sprint. Period, project, sprint, member, status and priority filters. CSV and print or PDF. Superusers only. |
@@ -71,9 +71,9 @@ npm run dev
 They run on your machine against a real Postgres 17 and PostgREST, never against the live project (`brew install postgresql@17 postgrest`, plus Google Chrome).
 
 ```bash
-npm run test:db            # 95 permission and reporting checks
+npm run test:db            # 98 permission and reporting checks
 ./tests/local/up.sh        # build and start the local stack, leave it running
-npm run test:e2e           # 55 browser checks, in another terminal
+npm run test:e2e           # 56 browser checks, in another terminal
 npm run typecheck && npm run lint
 ```
 
@@ -104,7 +104,7 @@ The database enforces all of this. See [docs/DATABASE.md](docs/DATABASE.md) for 
 ## Known limits
 
 - **Supabase free plan:** a project pauses after about a week without activity; 500 MB database, 1 GB files, no automatic backups. Check the current terms before relying on it.
-- **Deadline reminders** are created when a person opens the app, not on a schedule. Notifications refresh every two minutes while the page is visible.
+- **Notifications** refresh every two minutes while the page is visible.
 - **PDF** export uses the browser's print dialog.
 - **Private notes** are private from superusers too.
 - Two people editing the same task at once: the last save wins.
@@ -113,7 +113,6 @@ The database enforces all of this. See [docs/DATABASE.md](docs/DATABASE.md) for 
 ## Growing further
 
 1. Connect SMTP, and move to a paid Supabase plan for backups and no pausing.
-2. Replace on-load reminders with `pg_cron` and an email function.
-3. Use Supabase Realtime for notifications and boards.
-4. Past roughly 100,000 tasks, store daily report totals instead of computing them on request.
-5. More organizations need no schema change; add an organization switcher to the header.
+2. Use Supabase Realtime for notifications and boards.
+3. Past roughly 100,000 tasks, store daily report totals instead of computing them on request.
+4. More organizations need no schema change; add an organization switcher to the header.

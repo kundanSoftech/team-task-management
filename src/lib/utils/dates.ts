@@ -7,8 +7,9 @@ export const showDate = (d: string | null | undefined) => (d ? format(parseISO(d
 export const shortDate = (d: string) => format(parseISO(d), "d MMM");
 export const showDateTime = (d: string | null | undefined) => (d ? format(parseISO(d), "d MMM yyyy, HH:mm") : "Never");
 export const ago = (d: string | null | undefined) => (d ? formatDistanceToNow(parseISO(d), { addSuffix: true }) : "Never");
-export const isOverdue = (t: { due_date: string | null; status: string }) =>
-  !!t.due_date && t.due_date < today() && t.status !== "completed" && t.status !== "cancelled";
+/** The days a task was started and completed. Tasks have no deadlines. */
+export const taskDays = (t: { start_date: string | null; created_at: string; completed_at: string | null }) =>
+  ({ start: t.start_date ?? isoDate(parseISO(t.created_at)), end: t.completed_at ? isoDate(parseISO(t.completed_at)) : null });
 
 export type Period = "today" | "week" | "month" | "30d" | "custom";
 export const PERIODS: { value: Period; label: string }[] = [

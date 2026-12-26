@@ -16,10 +16,9 @@ import { useParamState } from "@/hooks/use-params";
 import { useQuery } from "@/hooks/use-query";
 import { useMe, useMembers, useProjects } from "@/lib/permissions/auth";
 import { must, mustChange, supabase } from "@/lib/supabase/client";
-import { ago, isOverdue, showDate, showDateTime } from "@/lib/utils/dates";
+import { ago, showDate, showDateTime, taskDays, today } from "@/lib/utils/dates";
 import type { Attachment, Comment, Subtask, Task } from "@/types";
 import { loadTasks, taskKey, taskProgress, taskQuery } from "./data";
-import { DueDate } from "./task-views";
 
 const MAX_FILE = 10 * 1024 * 1024;
 
@@ -55,9 +54,9 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
   const editor = manager || task.created_by === me.id || task.task_assignees.some((a) => a.user_id === me.id);
 
   const duplicate = () => run(async () => {
-    const { project_id, milestone_id, sprint_id, description, priority, start_date, due_date, estimated_hours, story_points } = task;
+    const { project_id, milestone_id, sprint_id, description, priority, estimated_hours, story_points } = task;
     const id = await must<string>(supabase.rpc("save_task", {
-      p_id: null, p_task: { project_id, milestone_id, sprint_id, description, priority, start_date, due_date, estimated_hours, story_points, title: `Copy of ${task.title}`.slice(0, 240) },
+      p_id: null, p_task: { project_id, milestone_id, sprint_id, description, priority, start_date: today(), estimated_hours, story_points, title: `Copy of ${task.title}`.slice(0, 240) },
       p_assignees: task.task_assignees.map((a) => a.user_id), p_tags: task.task_tags.map((t) => t.tag),
     }));
     set({ task: id });
@@ -75,9 +74,9 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
   const facts: [string, React.ReactNode][] = [
     ["Project", task.project?.name], ["Assigned to", <span key="a" className="flex flex-col gap-1">{task.task_assignees.length ? task.task_assignees.map((a) => <Person key={a.user_id} id={a.user_id} />) : "Nobody"}</span>],
     ["Milestone", task.milestone?.name ?? "None"], ["Sprint", task.sprint?.name ?? "None"],
-    ["Start date", showDate(task.start_date)], ["Due date", <DueDate key="d" task={task} />],
+    ["Start date", showDate(taskDays(task).start)], ["End date", task.completed_at ? showDateTime(task.completed_at) : "Recorded when completed"],
     ["Hours", `${task.actual_hours ?? 0} of ${task.estimated_hours ?? "no estimate"}`], ["Story points", task.story_points ?? "None"],
-    ["Created", `${showDate(task.created_at)} by ${task.created_by ? name(task.created_by) : "a former member"}`], ["Completed", task.completed_at ? showDateTime(task.completed_at) : "Not yet"],
+    ["Created", `${showDate(task.created_at)} by ${task.created_by ? name(task.created_by) : "a former member"}`],
   ];
 
   return (
@@ -91,7 +90,6 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
         {editor ? <Pick label="Status" value={task.status} disabled={busy} items={options(TASK_STATUS)}
           onChange={async (s) => { if (s === "completed" && task.status !== "completed" && !(await askTested())) return; await run(() => mustChange(supabase.from("tasks").update({ status: s }).eq("id", task.id).select("id")), `Moved to ${TASK_STATUS[s as Task["status"]].label}`); }} /> : <Pill kind="task" value={task.status} />}
         <Pill kind="priority" value={task.priority} />
-        {isOverdue(task) && <span className="text-sm font-medium text-st-red">Overdue</span>}
         <span className="ml-auto flex gap-1">
           {editor && <Button variant="outline" size="sm" onClick={() => form({ kind: "task", record: task })}><Pencil />Edit</Button>}
           {manager && <><Button variant="outline" size="sm" disabled={busy} onClick={duplicate}><Copy />Duplicate</Button><Button variant="destructive" size="icon-sm" aria-label="Delete task" onClick={remove}><Trash2 /></Button></>}
@@ -143,7 +141,7 @@ function Subtasks({ task, editor, manager }: { task: Task; editor: boolean; mana
             <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
               <div className="min-w-40 flex-1"><p className={s.status === "completed" ? "text-sm text-muted-foreground line-through" : "text-sm font-medium"}>{s.title}</p>
                 {s.description && <p className="text-xs whitespace-pre-wrap text-muted-foreground">{s.description}</p>}
-                <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground"><span>{PRIORITY[s.priority].label} priority</span>{s.due_date && <DueDate task={s} />}{s.completed_at && <span>Completed {ago(s.completed_at)}</span>}</p></div>
+                <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground"><span>{PRIORITY[s.priority].label} priority</span>{s.completed_at && <span>Completed {ago(s.completed_at)}</span>}</p></div>
               <People ids={s.assignee_id ? [s.assignee_id] : []} />
               {mine ? <Pick label={`Status of ${s.title}`} className="h-7" value={s.status} items={options(TASK_STATUS)} onChange={(v) => run(() => mustChange(supabase.from("subtasks").update({ status: v }).eq("id", s.id).select("id")))} /> : <Pill kind="task" value={s.status} />}
               {mine && <Button size="icon-sm" variant="ghost" aria-label={`Edit ${s.title}`} onClick={() => setEditing(s.id)}><Pencil /></Button>}
@@ -158,16 +156,15 @@ function Subtasks({ task, editor, manager }: { task: Task; editor: boolean; mana
   );
 }
 
-type SubtaskDraft = Pick<Subtask, "title" | "description" | "assignee_id" | "priority" | "due_date">;
+type SubtaskDraft = Pick<Subtask, "title" | "description" | "assignee_id" | "priority">;
 function SubtaskForm({ initial, people, busy, cancel, save }: { initial?: Subtask; people: { value: string; label: string }[]; busy: boolean; cancel: () => void; save: (e: React.FormEvent<HTMLFormElement>, d: SubtaskDraft) => void }) {
-  const [d, setD] = useState<SubtaskDraft>({ title: initial?.title ?? "", description: initial?.description ?? "", assignee_id: initial?.assignee_id ?? null, priority: initial?.priority ?? "medium", due_date: initial?.due_date ?? null });
+  const [d, setD] = useState<SubtaskDraft>({ title: initial?.title ?? "", description: initial?.description ?? "", assignee_id: initial?.assignee_id ?? null, priority: initial?.priority ?? "medium" });
   return (
-    <form onSubmit={(e) => save(e, d)} className="grid gap-3 sm:grid-cols-3">
+    <form onSubmit={(e) => save(e, d)} className="grid gap-3 sm:grid-cols-2">
       <Field label="Subtask" className="col-span-full">{(id) => <Input id={id} autoFocus required maxLength={240} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} />}</Field>
       <Field label="Details" className="col-span-full">{(id) => <Textarea id={id} rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />}</Field>
       <Field label="Assigned to">{(id) => <Pick id={id} label="Assigned to" className="w-full" empty="Nobody" value={d.assignee_id} items={people} onChange={(v) => setD({ ...d, assignee_id: v })} />}</Field>
       <Field label="Priority">{(id) => <Pick id={id} label="Priority" className="w-full" value={d.priority} items={options(PRIORITY)} onChange={(v) => setD({ ...d, priority: v as Subtask["priority"] })} />}</Field>
-      <Field label="Due date">{(id) => <Input id={id} type="date" value={d.due_date ?? ""} onChange={(e) => setD({ ...d, due_date: e.target.value || null })} />}</Field>
       <div className="col-span-full flex justify-end gap-2"><Button type="button" size="sm" variant="outline" onClick={cancel}>Cancel</Button><Button size="sm" type="submit" disabled={busy}>{initial ? "Save subtask" : "Add subtask"}</Button></div>
     </form>
   );

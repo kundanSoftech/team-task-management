@@ -33,7 +33,7 @@ export default function ProjectsPage() {
               <li key={p.id} className="relative flex flex-col gap-3 rounded-xl border bg-card p-4 transition-shadow focus-within:ring-2 focus-within:ring-ring hover:shadow-md">
                 <div className="flex items-start justify-between gap-2"><div className="min-w-0"><Link href={`/projects/view/?id=${p.id}`} className="font-medium outline-none after:absolute after:inset-0">{p.name}</Link><p className="text-sm text-muted-foreground">{p.code}</p></div><Pill kind="project" value={p.status} /></div>
                 <Bar value={p.progress} label={`Progress of ${p.name}`} className="mt-auto" />
-                <p className="text-xs text-muted-foreground">{p.completed_tasks} of {p.total_tasks} tasks completed{p.overdue_tasks > 0 && <span className="font-medium text-st-red">, {p.overdue_tasks} overdue</span>}</p>
+                <p className="text-xs text-muted-foreground">{p.completed_tasks} of {p.total_tasks} tasks completed</p>
                 <div className="flex items-center justify-between gap-2">{p.manager_id ? <Person id={p.manager_id} /> : <span className="text-sm text-muted-foreground">No manager</span>}<span className="text-xs text-muted-foreground">{p.end_date ? `Ends ${showDate(p.end_date)}` : `${p.member_count} ${p.member_count === 1 ? "person" : "people"}`}</span></div>
               </li>
             ))}

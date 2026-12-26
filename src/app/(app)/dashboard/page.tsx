@@ -20,7 +20,7 @@ const chart = <K extends keyof typeof import("@/components/dashboard/charts")>(n
 const ChartPanel = chart("ChartPanel"), TrendChart = chart("TrendChart"), ColumnChart = chart("ColumnChart"), RankChart = chart("RankChart");
 
 type Stats = {
-  cards: Record<"total" | "completed" | "pending" | "in_progress" | "overdue" | "completed_in_period" | "created_in_period" | "projects" | "active_projects" | "milestones" | "active_sprints" | "members", number>;
+  cards: Record<"total" | "completed" | "pending" | "in_progress" | "completed_in_period" | "created_in_period" | "projects" | "active_projects" | "milestones" | "active_sprints" | "members", number>;
   completed_over_time: { date: string; completed: number }[]; by_status: Partial<Record<TaskStatus, number>>; by_priority: Partial<Record<Priority, number>>;
   members: { user_id: string; completed: number; open: number; open_hours: number }[];
   projects: { id: string; name: string; progress: number }[]; sprints: { id: string; name: string; progress: number }[];
@@ -62,10 +62,10 @@ export default function DashboardPage() {
             <div aria-hidden className="mt-4 flex h-4 gap-0.5 overflow-hidden rounded-md bg-secondary">{FLOW.map(([s, color]) => (d.by_status[s] ?? 0) > 0 && <div key={s} title={`${TASK_STATUS[s].label}: ${d.by_status[s]}`} className={color} style={{ width: `${(100 * d.by_status[s]!) / flowTotal}%` }} />)}</div>
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">{FLOW.map(([s, color]) => <li key={s}><Link href={`/tasks/?status=${s}${scope}`} className="flex items-center gap-2 text-sm hover:underline"><span aria-hidden className={cn("size-2.5 rounded-sm", color)} />{TASK_STATUS[s].label}<span className="font-semibold tabular-nums">{d.by_status[s] ?? 0}</span></Link></li>)}</ul>
           </section>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-5">
-            {([["Total tasks", c.total, `/tasks/?${scope.slice(1)}`], ["Completed", c.completed, `/tasks/?status=completed${scope}`], ["Pending", c.pending, `/tasks/?status=pending${scope}`], ["In progress", c.in_progress, `/tasks/?status=active${scope}`], ["Overdue", c.overdue, `/tasks/?due=overdue${scope}`],
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+            {([["Total tasks", c.total, `/tasks/?${scope.slice(1)}`], ["Completed", c.completed, `/tasks/?status=completed${scope}`], ["Pending", c.pending, `/tasks/?status=pending${scope}`], ["In progress", c.in_progress, `/tasks/?status=active${scope}`],
               ["Projects", c.projects, "/projects/"], ["Active projects", c.active_projects, "/projects/?status=active"], ["Milestones", c.milestones, "/milestones/"], ["Active sprints", c.active_sprints, "/sprints/?status=active"], ["Team members", c.members, "/team/"]] as const).map(([label, value, href]) => (
-              <div key={label} className="relative bg-card p-4 hover:bg-accent/50"><dt className="text-sm text-muted-foreground"><Link href={href} className="after:absolute after:inset-0">{label}</Link></dt><dd className={cn("mt-0.5 text-2xl font-semibold", label === "Overdue" && value > 0 && "text-st-red")}>{value}</dd></div>))}
+              <div key={label} className="relative bg-card p-4 last:col-span-2 hover:bg-accent/50 sm:last:col-span-1"><dt className="text-sm text-muted-foreground"><Link href={href} className="after:absolute after:inset-0">{label}</Link></dt><dd className="mt-0.5 text-2xl font-semibold">{value}</dd></div>))}
           </dl>
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartPanel title="Tasks completed over time" className="lg:col-span-2" series={[S("completed", "Completed")]} labelKey="day" rows={d.completed_over_time.map((r) => ({ ...r, day: shortDate(r.date) }))} empty="No tasks were completed in this period."><TrendChart rows={d.completed_over_time.map((r) => ({ ...r, day: shortDate(r.date) }))} x="day" series={S("completed", "Completed")} /></ChartPanel>

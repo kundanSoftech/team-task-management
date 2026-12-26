@@ -12,8 +12,7 @@ import { useParamState, usePreference } from "@/hooks/use-params";
 import { useQuery } from "@/hooks/use-query";
 import { useMe, useMembers, useProjects } from "@/lib/permissions/auth";
 import { must, supabase } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
-import { isOverdue, shortDate, showDate } from "@/lib/utils/dates";
+import { shortDate, showDate, taskDays } from "@/lib/utils/dates";
 import type { Task } from "@/types";
 import { FILTER_KEYS, loadTasks, type TaskFilters, taskKey, taskProgress, taskQuery } from "./data";
 import { TaskBoard } from "./task-board";
@@ -22,9 +21,10 @@ import { TaskCalendar } from "./task-calendar";
 const VIEWS = [{ value: "list", label: "List", icon: List }, { value: "grid", label: "Grid", icon: LayoutGrid }, { value: "board", label: "Board", icon: Columns3 }, { value: "calendar", label: "Calendar", icon: CalendarDays }];
 const PAGE = 25;
 
-export function DueDate({ task, compact }: { task: Pick<Task, "due_date" | "status">; compact?: boolean }) {
-  const late = isOverdue(task);
-  return <span className={cn("text-sm whitespace-nowrap tabular-nums", late ? "font-medium text-st-red" : "text-muted-foreground")}>{late && compact ? `Overdue ${shortDate(task.due_date!)}` : showDate(task.due_date)}{late && !compact && " (overdue)"}</span>;
+/** When a task was completed, or when it started if it is still open. */
+export function TaskDate({ task }: { task: Pick<Task, "start_date" | "created_at" | "completed_at"> }) {
+  const { start, end } = taskDays(task);
+  return <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{end ? `Completed ${shortDate(end)}` : `Started ${shortDate(start)}`}</span>;
 }
 
 /** Filter bar plus list, grid, board and calendar. `fixed` pins filters when embedded in a project or sprint. */
@@ -70,7 +70,6 @@ export function TaskViews({ fixed = {}, only }: { fixed?: TaskFilters; only?: "c
         <Pick label="Assignee" empty="Everyone" value={filters.assignee} onChange={choose("assignee")} items={members.map((m) => ({ value: m.user_id, label: name(m.user_id) }))} />
         <Pick label="Priority" empty="Any priority" value={filters.priority} onChange={choose("priority")} items={options(PRIORITY)} />
         {view !== "board" && <Pick label="Status" empty="Any status" value={filters.status} onChange={choose("status")} items={[...options(TASK_STATUS), { value: "pending", label: "All pending" }, { value: "active", label: "In progress or review" }]} />}
-        {view !== "calendar" && <Pick label="Due" empty="Any due date" value={filters.due} onChange={choose("due")} items={[{ value: "overdue", label: "Overdue" }, { value: "week", label: "Due in 7 days" }]} />}
         {filters.tag && <Button variant="secondary" onClick={() => set({ tag: null, page: null })}>Tag: {filters.tag}<X /></Button>}
         {loose && <span className="text-sm text-muted-foreground">Showing one {filters.milestone ? "milestone" : "sprint"}</span>}
         {active.length > 0 && <Button variant="ghost" onClick={() => { setText(""); set({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])), page: null }); }}>Clear filters</Button>}
@@ -81,7 +80,7 @@ export function TaskViews({ fixed = {}, only }: { fixed?: TaskFilters; only?: "c
         )}
       </div>
       {view === "board" ? <TaskBoard orgId={orgId} filters={{ ...filters, status: undefined }} />
-        : view === "calendar" ? <TaskCalendar orgId={orgId} filters={{ ...filters, due: undefined }} />
+        : view === "calendar" ? <TaskCalendar orgId={orgId} filters={filters} />
           : <TaskPages orgId={orgId} filters={filters} grid={view === "grid"} filtered={active.length > 0} />}
     </div>
   );
@@ -89,7 +88,7 @@ export function TaskViews({ fixed = {}, only }: { fixed?: TaskFilters; only?: "c
 
 const COLUMNS = [
   { key: "title", label: "Task" }, { key: "project(name)", label: "Project" }, { key: "", label: "Assignee" }, { key: "priority", label: "Priority" },
-  { key: "status", label: "Status" }, { key: "sprint(name)", label: "Sprint" }, { key: "due_date", label: "Due date" }, { key: "", label: "Progress" },
+  { key: "status", label: "Status" }, { key: "sprint(name)", label: "Sprint" }, { key: "start_date", label: "Start date" }, { key: "completed_at", label: "End date" }, { key: "", label: "Progress" },
 ];
 
 function TaskPages({ orgId, filters, grid, filtered }: { orgId: string; filters: TaskFilters; grid: boolean; filtered: boolean }) {
@@ -123,7 +122,7 @@ function TaskPages({ orgId, filters, grid, filtered }: { orgId: string; filters:
               </div>
               <div className="flex flex-wrap gap-1.5"><Pill kind="task" value={t.status} /><Pill kind="priority" value={t.priority} /></div>
               <Bar value={taskProgress(t)} label={`Progress of ${t.title}`} className="mt-auto" />
-              <div className="flex items-center justify-between gap-2"><People ids={t.task_assignees.map((a) => a.user_id)} /><DueDate task={t} /></div>
+              <div className="flex items-center justify-between gap-2"><People ids={t.task_assignees.map((a) => a.user_id)} /><TaskDate task={t} /></div>
             </li>
           ))}
         </ul>
@@ -143,7 +142,8 @@ function TaskPages({ orgId, filters, grid, filtered }: { orgId: string; filters:
                 <TableCell><Pill kind="priority" value={t.priority} /></TableCell>
                 <TableCell><Pill kind="task" value={t.status} /></TableCell>
                 <TableCell className="max-w-32 truncate text-muted-foreground">{t.sprint?.name ?? "None"}</TableCell>
-                <TableCell><DueDate task={t} /></TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">{showDate(taskDays(t).start)}</TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">{t.completed_at ? showDate(t.completed_at) : "Not completed"}</TableCell>
                 <TableCell><Bar value={taskProgress(t)} label={`Progress of ${t.title}`} className="w-28" /></TableCell>
               </TableRow>))}</TableBody>
           </Table>

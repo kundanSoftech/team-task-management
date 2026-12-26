@@ -1,10 +1,8 @@
-import { addDays } from "date-fns";
 import { supabase } from "@/lib/supabase/client";
-import { isoDate, today } from "@/lib/utils/dates";
 import type { Task } from "@/types";
 
-export type TaskFilters = { q?: string; project?: string; sprint?: string; milestone?: string; assignee?: string; priority?: string; status?: string; tag?: string; due?: string };
-export const FILTER_KEYS = ["q", "project", "sprint", "milestone", "assignee", "priority", "status", "tag", "due"] as const;
+export type TaskFilters = { q?: string; project?: string; sprint?: string; milestone?: string; assignee?: string; priority?: string; status?: string; tag?: string };
+export const FILTER_KEYS = ["q", "project", "sprint", "milestone", "assignee", "priority", "status", "tag"] as const;
 
 /** Status groups used by the dashboard and reports, so their links open the same tasks they count. */
 const STATUS_GROUPS: Record<string, string[]> = { pending: ["backlog", "todo", "blocked"], active: ["in_progress", "in_review"] };
@@ -24,10 +22,6 @@ export function taskQuery(orgId: string, f: TaskFilters = {}) {
   if (f.tag) q = q.eq("by_tag.tag", f.tag);
   if (f.priority) q = q.eq("priority", f.priority);
   if (f.status) q = f.status in STATUS_GROUPS ? q.in("status", STATUS_GROUPS[f.status]) : q.eq("status", f.status);
-  if (f.due) {
-    q = q.not("status", "in", "(completed,cancelled)");
-    q = f.due === "overdue" ? q.lt("due_date", today()) : q.gte("due_date", today()).lte("due_date", isoDate(addDays(new Date(), 7)));
-  }
   return q;
 }
 

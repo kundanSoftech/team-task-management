@@ -13,6 +13,7 @@ import { COMMAND_CATEGORIES, LANGUAGES, MILESTONE_STATUS, NOTE_CATEGORIES, optio
 import { useQuery } from "@/hooks/use-query";
 import { useMe, useMembers, useProjects } from "@/lib/permissions/auth";
 import { must, mustChange, supabase } from "@/lib/supabase/client";
+import { taskDays, today } from "@/lib/utils/dates";
 import { commandSchema, type Errors, milestoneSchema, noteSchema, projectSchema, sprintSchema, taskSchema, validate } from "@/lib/validations";
 import type { Command, Milestone, Note, Project, Sprint, Task } from "@/types";
 
@@ -93,7 +94,7 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
   const { v, set, errors, setErrors } = useDraft({
     project_id: base?.project_id ?? (visible.length === 1 ? visible[0].id : null) as string | null, milestone_id: base?.milestone_id ?? null, sprint_id: base?.sprint_id ?? null,
     title: base?.title ?? "", description: base?.description ?? "", priority: base?.priority ?? "medium", status: base?.status ?? "todo",
-    start_date: base?.start_date ?? null, due_date: base?.due_date ?? null, estimated_hours: base?.estimated_hours ?? null,
+    start_date: record ? taskDays(record).start : today() as string | null, estimated_hours: base?.estimated_hours ?? null,
     actual_hours: base?.actual_hours ?? null, story_points: base?.story_points ?? null,
     people: record?.task_assignees.map((a) => a.user_id) ?? [], tags: record?.task_tags.map((t) => t.tag).join(", ") ?? "",
   });
@@ -134,13 +135,12 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
       {full && <>
         <Field label="Priority">{(id) => <Pick id={id} label="Priority" className="w-full" value={v.priority} onChange={(p) => set({ priority: p as Task["priority"] })} items={options(PRIORITY)} />}</Field>
         <Field label="Start date">{(id) => <DateInput id={id} value={v.start_date} onChange={(start_date) => set({ start_date })} />}</Field>
-        <Field label="Due date" error={errors.due_date}>{(id) => <DateInput id={id} value={v.due_date} onChange={(due_date) => set({ due_date })} />}</Field>
         <Field label="Estimated hours" error={errors.estimated_hours}>{(id) => <NumberInput id={id} step="0.25" value={v.estimated_hours} onChange={(estimated_hours) => set({ estimated_hours })} />}</Field>
       </>}
       <Field label="Actual hours" error={errors.actual_hours}>{(id) => <NumberInput id={id} step="0.25" value={v.actual_hours} onChange={(actual_hours) => set({ actual_hours })} />}</Field>
       {full && <>
         <Field label="Story points" error={errors.story_points}>{(id) => <NumberInput id={id} value={v.story_points} onChange={(story_points) => set({ story_points })} />}</Field>
-        <Field label="Tags" hint="Separate tags with commas">{(id) => <Input id={id} className="bg-card" value={v.tags} onChange={(e) => set({ tags: e.target.value })} />}</Field>
+        <Field label="Tags" hint="Separate tags with commas" className="col-span-full">{(id) => <Input id={id} className="bg-card" value={v.tags} onChange={(e) => set({ tags: e.target.value })} />}</Field>
       </>}
       <Actions busy={busy} close={close} label={record ? "Save task" : "Create task"} />
     </form>

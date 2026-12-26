@@ -85,8 +85,7 @@ select t.login(3) \g /dev/null
 select t.eq('private notes hidden from others', 'select string_agg(title, $$,$$) from public.saved_notes', 'Asha shared') \g /dev/null
 select t.denied('member cannot edit shared note of other', $$update public.saved_notes set title = 'x'$$) \g /dev/null
 select t.eq('commented and completed notifications arrive', $$select string_agg(distinct type, ',' order by type) from public.notifications$$, 'comment,project_assigned,task_assigned,task_completed') \g /dev/null
-select public.refresh_deadline_notifications(current_date), public.refresh_deadline_notifications(current_date) \g /dev/null
-select t.eq('overdue reminder created once', $$select count(*) from public.notifications where type = 'task_overdue'$$, '1') \g /dev/null
+select t.eq('no deadline reminders exist', $$select count(*) from public.notifications where type in ('task_overdue', 'deadline_approaching')$$, '0') \g /dev/null
 
 -- project manager role
 select t.login(4) \g /dev/null
@@ -131,6 +130,9 @@ select t.denied('member cannot assign tasks others created', $$insert into publi
 select t.denied('member cannot unassign on tasks others created', $$delete from public.task_assignees where task_id = t.id('ben')$$) \g /dev/null
 select t.ok('creator edits title, dates, sprint and tags', $$select public.save_task(t.id('own'), jsonb_build_object('title', 'Asha plan', 'priority', 'high', 'due_date', current_date, 'sprint_id', t.id('sa')), null, array['plan'])$$) \g /dev/null
 select t.eq('creator edits are saved', $$select title || priority || (sprint_id = t.id('sa')) from public.tasks where id = t.id('own')$$, 'Asha planhightrue') \g /dev/null
+select t.eq('start date is recorded when a task is added', $$select start_date = current_date from public.tasks where id = t.id('own')$$, 'true') \g /dev/null
+select t.ok('start date can move past an old due date', $$select public.save_task(t.id('own'), jsonb_build_object('start_date', current_date + 5), null, null)$$) \g /dev/null
+select t.eq('clearing the start date keeps it', $$select (select start_date from public.tasks where id = public.save_task(t.id('own'), '{"start_date": null}', null, null)) = current_date + 5$$, 'true') \g /dev/null
 select t.ok('creator assigns others', $$insert into public.task_assignees values (t.id('own'), '00000000-0000-0000-0000-000000000004')$$) \g /dev/null
 select t.ok('creator unassigns', $$delete from public.task_assignees where task_id = t.id('own') and user_id = '00000000-0000-0000-0000-000000000004'$$) \g /dev/null
 select t.denied('creator cannot delete the task', $$delete from public.tasks where id = t.id('own')$$) \g /dev/null

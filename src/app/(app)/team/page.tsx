@@ -16,7 +16,7 @@ import { must, mustChange, supabase } from "@/lib/supabase/client";
 import { ago, today } from "@/lib/utils/dates";
 import type { Member } from "@/types";
 
-type Stat = { user_id: string; total: number; completed: number; pending: number; in_progress: number; overdue: number };
+type Stat = { user_id: string; total: number; completed: number; pending: number; in_progress: number; };
 
 export default function TeamPage() {
   const me = useMe();
@@ -38,7 +38,7 @@ export default function TeamPage() {
   });
   const shown = members.filter((m) => `${m.profile.full_name} ${m.profile.email}`.toLowerCase().includes(text.toLowerCase()));
   const update = (m: Member, change: Partial<Member>, done: string) => run(() => mustChange(supabase.from("organization_members").update(change).eq("id", m.id).select("id")), done);
-  const cells = ["total", "completed", "pending", "in_progress", "overdue"] as const;
+  const cells = ["total", "completed", "pending", "in_progress"] as const;
 
   return (
     <>
@@ -47,7 +47,7 @@ export default function TeamPage() {
       <Load query={{ data: loading ? undefined : members, error: error ?? extra.error, loading }}>
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
-            <TableHeader><TableRow><TableHead>Member</TableHead><TableHead>Role</TableHead><TableHead>Projects</TableHead>{["Tasks", "Completed", "Pending", "In progress", "Overdue"].map((h) => <TableHead key={h} className="text-right">{h}</TableHead>)}<TableHead>Last active</TableHead>{me.isAdmin && <TableHead><span className="sr-only">Actions</span></TableHead>}</TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Member</TableHead><TableHead>Role</TableHead><TableHead>Projects</TableHead>{["Tasks", "Completed", "Pending", "In progress"].map((h) => <TableHead key={h} className="text-right">{h}</TableHead>)}<TableHead>Last active</TableHead>{me.isAdmin && <TableHead><span className="sr-only">Actions</span></TableHead>}</TableRow></TableHeader>
             <TableBody>{shown.map((m) => {
               const s = extra.data?.stats.get(m.user_id);
               const names = (extra.data?.projects ?? []).filter((p) => p.user_id === m.user_id).map((p) => byId.get(p.project_id)?.name).filter(Boolean);
@@ -56,7 +56,7 @@ export default function TeamPage() {
                   <TableCell className="min-w-56"><Person id={m.user_id} size="default" /><span className="block pl-10 text-xs text-muted-foreground">{m.profile.email}{m.status !== "active" && ` (${m.status})`}</span></TableCell>
                   <TableCell>{me.isAdmin ? <Pick label={`Role of ${nameOf(m.profile)}`} className="h-7" disabled={busy} value={m.role} items={ROLES} onChange={(role) => { if (role && role !== m.role) void update(m, { role: role as Member["role"] }, "Role updated"); }} /> : ROLE_LABEL[m.role]}</TableCell>
                   <TableCell className="max-w-48 truncate" title={names.join(", ")}>{names.length ? names.join(", ") : <span className="text-muted-foreground">None</span>}</TableCell>
-                  {cells.map((c) => <TableCell key={c} className={`text-right tabular-nums ${c === "overdue" && s?.overdue ? "font-medium text-st-red" : ""}`}>{s?.[c] ?? 0}</TableCell>)}
+                  {cells.map((c) => <TableCell key={c} className="text-right tabular-nums">{s?.[c] ?? 0}</TableCell>)}
                   <TableCell className="text-muted-foreground">{ago(m.profile.last_active_at)}</TableCell>
                   {me.isAdmin && <TableCell>
                     <DropdownMenu>

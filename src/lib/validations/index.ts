@@ -26,9 +26,9 @@ export const sprintSchema = z.object({
 
 export const taskSchema = z.object({
   project_id: z.string("Choose a project"), title: z.string().trim().min(1, "Enter a title").max(240),
-  start_date: optionalDate, due_date: optionalDate,
+  start_date: optionalDate,
   estimated_hours: optionalNumber(99999), actual_hours: optionalNumber(99999), story_points: optionalNumber(1000),
-}).refine((v) => inOrder(v.start_date, v.due_date), { path: ["due_date"], message: "Due date must be after the start date" });
+});
 
 export const noteSchema = z.object({ title: z.string().trim().min(1, "Enter a title").max(200) });
 export const commandSchema = z.object({ title: z.string().trim().min(1, "Enter a title").max(200), content: z.string().min(1, "Enter the command") });

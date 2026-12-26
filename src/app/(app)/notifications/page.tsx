@@ -22,7 +22,7 @@ export default function NotificationsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Notifications"><Pick label="Show" empty="All" value={filter} onChange={setFilter} items={[{ value: "unread", label: "Unread" }]} /><Button variant="outline" onClick={mark.all}>Mark all read</Button></PageHeader>
       <Load query={query}>
-        {query.data?.length ? <Panel className="p-1.5">{query.data.map((n) => <NotificationRow key={n.id} n={n} />)}</Panel> : <Empty title={filter ? "No unread notifications" : "No notifications yet"}>Assignments, comments and deadlines show up here.</Empty>}
+        {query.data?.length ? <Panel className="p-1.5">{query.data.map((n) => <NotificationRow key={n.id} n={n} />)}</Panel> : <Empty title={filter ? "No unread notifications" : "No notifications yet"}>Assignments, comments and completed tasks show up here.</Empty>}
         {query.data?.length === limit && <Button variant="outline" className="mt-3" onClick={() => setLimit(limit + 30)}>Show more</Button>}
       </Load>
     </div>

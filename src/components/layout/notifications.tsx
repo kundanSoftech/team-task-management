@@ -11,7 +11,7 @@ import { refresh, useQuery } from "@/hooks/use-query";
 import { useMe } from "@/lib/permissions/auth";
 import { must, supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { ago, today } from "@/lib/utils/dates";
+import { ago } from "@/lib/utils/dates";
 import type { Notification } from "@/types";
 
 export function useMarkRead() {
@@ -52,7 +52,6 @@ export function NotificationBell() {
   // Polling every two minutes while the tab is visible keeps the free plan's realtime quota untouched.
   useEffect(() => {
     if (!isActive) return;
-    void supabase.rpc("refresh_deadline_notifications", { p_today: today() }).then(refresh);
     const timer = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 120_000);
     return () => clearInterval(timer);
   }, [isActive]);

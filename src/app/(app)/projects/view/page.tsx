@@ -59,7 +59,7 @@ export default function ProjectPage() {
         <div className="overflow-x-auto"><TabsList><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="milestones">Milestones</TabsTrigger><TabsTrigger value="sprints">Sprints</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger></TabsList></div>
         <TabsContent value="overview" className="grid gap-4 pt-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <Panel title="Progress"><Bar value={project.progress} label="Project progress" /><p className="mt-2 text-sm text-muted-foreground">{project.completed_tasks} of {project.total_tasks} tasks completed{project.overdue_tasks > 0 && `, ${project.overdue_tasks} overdue`}</p></Panel>
+            <Panel title="Progress"><Bar value={project.progress} label="Project progress" /><p className="mt-2 text-sm text-muted-foreground">{project.completed_tasks} of {project.total_tasks} tasks completed</p></Panel>
             <Panel title="Timeline"><Timeline items={[
               ...(milestones.data ?? []).map((m) => ({ id: m.id, name: m.name, start: m.start_date, end: m.due_date, progress: m.progress, late: m.effective_status === "delayed" })),
               ...(sprints.data ?? []).filter((s) => s.status !== "cancelled").map((s) => ({ id: s.id, name: s.name, start: s.start_date, end: s.end_date, progress: s.progress, late: s.status === "active" && s.end_date < today() })),

@@ -17,10 +17,10 @@ import { ago, rangeArgs, showDate, showDateTime } from "@/lib/utils/dates";
 import type { Activity, Priority, ProjectStatus, SprintStatus } from "@/types";
 
 type Kind = "team" | "member" | "project" | "sprint";
-type MemberRow = { user_id: string; name: string; email: string; assigned: number; completed: number; completed_in_period: number; pending: number; in_progress: number; overdue: number; completed_this_week: number; completed_this_month: number; points_completed: number; avg_completion_hours: number | null; completion_rate: number };
+type MemberRow = { user_id: string; name: string; email: string; assigned: number; completed: number; completed_in_period: number; pending: number; in_progress: number; completed_this_week: number; completed_this_month: number; points_completed: number; avg_completion_hours: number | null; completion_rate: number };
 type Report = {
-  totals: Record<"total" | "completed" | "created_in_period" | "completed_in_period" | "pending" | "in_progress" | "overdue" | "completion_rate", number>; active_members: number; members: MemberRow[];
-  projects: { id: string; name: string; code: string; status: ProjectStatus; total: number; completed: number; completed_in_period: number; pending: number; in_progress: number; overdue: number; progress: number; milestones: number; milestones_completed: number; sprints: number; sprints_completed: number; contributions: { user_id: string; completed: number; assigned: number }[] }[];
+  totals: Record<"total" | "completed" | "created_in_period" | "completed_in_period" | "pending" | "in_progress" | "completion_rate", number>; active_members: number; members: MemberRow[];
+  projects: { id: string; name: string; code: string; status: ProjectStatus; total: number; completed: number; completed_in_period: number; pending: number; in_progress: number; progress: number; milestones: number; milestones_completed: number; sprints: number; sprints_completed: number; contributions: { user_id: string; completed: number; assigned: number }[] }[];
   sprints: { id: string; name: string; number: number; status: SprintStatus; start_date: string; end_date: string; duration_days: number; project: string; planned: number; completed: number; incomplete: number; points_planned: number; points_completed: number; completion_rate: number }[];
   completed_tasks: { id: string; key: string; title: string; project: string; priority: Priority; story_points: number | null; actual_hours: number | null; completed_at: string }[];
   activity: Activity[];
@@ -56,7 +56,7 @@ export default function ReportsPage() {
   const memberColumns: Column<MemberRow>[] = [
     { label: "Member", value: (x) => x.name, cell: (x) => <button type="button" className="hover:underline" onClick={() => set({ kind: "member", member: x.user_id })}><Person id={x.user_id} /></button> },
     { label: "Completed in period", value: (x) => x.completed_in_period }, { label: "Assigned", value: (x) => x.assigned }, { label: "Completed (all time)", value: (x) => x.completed },
-    { label: "Pending", value: (x) => x.pending }, { label: "In progress", value: (x) => x.in_progress }, { label: "Overdue", value: (x) => x.overdue },
+    { label: "Pending", value: (x) => x.pending }, { label: "In progress", value: (x) => x.in_progress },
     { label: "Story points in period", value: (x) => x.points_completed }, { label: "Completion rate", value: (x) => x.completion_rate, cell: (x) => `${x.completion_rate}%` },
   ];
   const taskColumns: Column<Report["completed_tasks"][number]>[] = [
@@ -65,7 +65,7 @@ export default function ReportsPage() {
   ];
   const projectColumns: Column<Report["projects"][number]>[] = [
     { label: "Project", value: (x) => x.name }, { label: "Status", value: (x) => PROJECT_STATUS[x.status].label, cell: (x) => <Pill kind="project" value={x.status} /> }, { label: "Total", value: (x) => x.total }, { label: "Completed", value: (x) => x.completed },
-    { label: "Completed in period", value: (x) => x.completed_in_period }, { label: "Pending", value: (x) => x.pending }, { label: "In progress", value: (x) => x.in_progress }, { label: "Overdue", value: (x) => x.overdue }, { label: "Progress (%)", value: (x) => x.progress },
+    { label: "Completed in period", value: (x) => x.completed_in_period }, { label: "Pending", value: (x) => x.pending }, { label: "In progress", value: (x) => x.in_progress }, { label: "Progress (%)", value: (x) => x.progress },
     { label: "Milestones", value: (x) => `${x.milestones_completed} of ${x.milestones}` }, { label: "Sprints", value: (x) => `${x.sprints_completed} of ${x.sprints}` },
     { label: "Completed by", value: (x) => x.contributions.map((c) => `${name(c.user_id)} (${c.completed})`).join(", ") || "No one yet", cell: (x) => <span className="block max-w-64 whitespace-normal">{x.contributions.map((c) => `${name(c.user_id)} (${c.completed})`).join(", ") || "No one yet"}</span> },
   ];
@@ -103,11 +103,11 @@ export default function ReportsPage() {
       {needsMember ? <Empty title="Choose a team member">Pick someone above to see what they completed in this period.</Empty> : <Load query={query}>{r && (
         <div className="space-y-4">
           {kind === "team" && t && <>
-            <Figures items={[["Completed in period", t.completed_in_period], ["Created in period", t.created_in_period], ["Completion rate", `${t.completion_rate}%`], ["Team members", r.active_members], ["Total tasks", t.total], ["Pending", t.pending], ["In progress", t.in_progress], ["Overdue", t.overdue]]} />
+            <Figures items={[["Completed in period", t.completed_in_period], ["Created in period", t.created_in_period], ["Completion rate", `${t.completion_rate}%`], ["Team members", r.active_members], ["Total tasks", t.total], ["Pending", t.pending], ["In progress", t.in_progress]]} />
             <Panel title="Completion by member"><DataTable columns={memberColumns} rows={r.members} empty="No members match." /><p className="mt-3 max-w-prose text-xs text-muted-foreground">The figures at the top count each task once. In this table a shared task counts for every person assigned to it, so the rows can add up to more than the team total.</p></Panel></>}
           {kind === "member" && m && <>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><Person id={m.user_id} size="lg" /><p className="text-sm text-muted-foreground">{r.projects.length ? `Projects: ${r.projects.map((p) => p.name).join(", ")}` : "Not on any project"}</p></div>
-            <Figures items={[["Completed in period", m.completed_in_period], ["Completed this week", m.completed_this_week], ["Completed this month", m.completed_this_month], ["Completion rate", `${m.completion_rate}%`], ["Assigned (all time)", m.assigned], ["Completed (all time)", m.completed], ["Pending", m.pending], ["In progress", m.in_progress], ["Overdue", m.overdue], ["Story points in period", m.points_completed], ["Average time to complete", duration(m.avg_completion_hours)], ["Projects", r.projects.length]]} />
+            <Figures items={[["Completed in period", m.completed_in_period], ["Completed this week", m.completed_this_week], ["Completed this month", m.completed_this_month], ["Completion rate", `${m.completion_rate}%`], ["Assigned (all time)", m.assigned], ["Completed (all time)", m.completed], ["Pending", m.pending], ["In progress", m.in_progress], ["Story points in period", m.points_completed], ["Average time to complete", duration(m.avg_completion_hours)], ["Projects", r.projects.length]]} />
             <Panel title="Tasks completed in this period"><DataTable columns={taskColumns} rows={r.completed_tasks} empty="No tasks completed in this period." />{r.completed_tasks.length === 500 && <p className="mt-2 text-xs text-muted-foreground">Showing the latest 500. Choose a shorter period to see the rest.</p>}</Panel>
             <Panel title="Recent activity">{r.activity.length ? <ul className="space-y-2 text-sm">{r.activity.map((a) => <li key={a.id} className="flex justify-between gap-3"><span className="first-letter:uppercase">{describe(a)}</span><span className="shrink-0 text-xs text-muted-foreground">{ago(a.created_at)}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">No activity yet</p>}</Panel></>}
           {kind === "project" && <Panel title="Project performance"><DataTable columns={projectColumns} rows={r.projects} empty="No projects match." /><p className="mt-3 text-xs text-muted-foreground">“Completed by” credits every person assigned to a shared task.</p></Panel>}
