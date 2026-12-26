@@ -123,16 +123,23 @@ select t.login(2) \g /dev/null
 insert into t.ids select 'own', public.save_task(null, jsonb_build_object('project_id', t.id('pa'), 'title', 'Asha idea'), null, array['Idea']);
 select t.eq('member-created task is assigned to its creator', $$select string_agg(user_id::text, ',') from public.task_assignees where task_id = t.id('own')$$, '00000000-0000-0000-0000-000000000002') \g /dev/null
 select t.eq('member can tag own new task', $$select string_agg(tag, ',') from public.task_tags where task_id = t.id('own')$$, 'idea') \g /dev/null
-select t.denied('member cannot create a task for someone else', $$select public.save_task(null, jsonb_build_object('project_id', t.id('pa'), 'title', 'x'), array['00000000-0000-0000-0000-000000000004']::uuid[], null)$$) \g /dev/null
+select t.ok('member creates a task for someone else', $$insert into t.ids select 'gift', public.save_task(null, jsonb_build_object('project_id', t.id('pa'), 'title', 'For Pia'), array['00000000-0000-0000-0000-000000000004']::uuid[], null)$$) \g /dev/null
+select t.eq('it is assigned only to the person chosen', $$select string_agg(user_id::text, ',') from public.task_assignees where task_id = t.id('gift')$$, '00000000-0000-0000-0000-000000000004') \g /dev/null
+select t.eq('they can open the project', $$select count(*) from public.project_members where project_id = t.id('pa') and user_id = '00000000-0000-0000-0000-000000000004'$$, '1') \g /dev/null
+select t.denied('member cannot assign an inactive person', $$insert into public.task_assignees values (t.id('gift'), '00000000-0000-0000-0000-000000000003')$$) \g /dev/null
+select t.denied('member cannot assign tasks others created', $$insert into public.task_assignees values (t.id('ben'), auth.uid())$$) \g /dev/null
+select t.denied('member cannot unassign on tasks others created', $$delete from public.task_assignees where task_id = t.id('ben')$$) \g /dev/null
 select t.ok('creator edits title, dates, sprint and tags', $$select public.save_task(t.id('own'), jsonb_build_object('title', 'Asha plan', 'priority', 'high', 'due_date', current_date, 'sprint_id', t.id('sa')), null, array['plan'])$$) \g /dev/null
 select t.eq('creator edits are saved', $$select title || priority || (sprint_id = t.id('sa')) from public.tasks where id = t.id('own')$$, 'Asha planhightrue') \g /dev/null
-select t.denied('creator cannot assign others', $$insert into public.task_assignees values (t.id('own'), '00000000-0000-0000-0000-000000000004')$$) \g /dev/null
-select t.denied('creator cannot unassign', $$delete from public.task_assignees where task_id = t.id('own')$$) \g /dev/null
+select t.ok('creator assigns others', $$insert into public.task_assignees values (t.id('own'), '00000000-0000-0000-0000-000000000004')$$) \g /dev/null
+select t.ok('creator unassigns', $$delete from public.task_assignees where task_id = t.id('own') and user_id = '00000000-0000-0000-0000-000000000004'$$) \g /dev/null
 select t.denied('creator cannot delete the task', $$delete from public.tasks where id = t.id('own')$$) \g /dev/null
 select t.denied('creator cannot move the task to another project', $$update public.tasks set project_id = t.id('pb') where id = t.id('own')$$) \g /dev/null
 select t.denied('member still cannot edit tasks of others', $$update public.tasks set title = 'x' where id = t.id('ben')$$) \g /dev/null
 select t.denied('member still cannot tag tasks of others', $$insert into public.task_tags values (t.id('ben'), 'x')$$) \g /dev/null
 select t.login(1) \g /dev/null
+select t.ok('superuser edits every field of a member task', $$select public.save_task(t.id('own'), jsonb_build_object('title', 'Lead title', 'priority', 'low', 'status', 'in_review', 'estimated_hours', 4), null, array['lead'])$$) \g /dev/null
+select t.ok('superuser deletes a member task', $$delete from public.tasks where id = t.id('gift')$$) \g /dev/null
 select t.ok('lead reassigns a member task', $$select public.save_task(t.id('own'), '{}', array['00000000-0000-0000-0000-000000000004']::uuid[], null)$$) \g /dev/null
 select t.login(2) \g /dev/null
 select t.ok('creator still edits after reassignment', $$update public.tasks set title = 'Asha plan 2' where id = t.id('own')$$) \g /dev/null

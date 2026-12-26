@@ -9,7 +9,7 @@ import { FormProvider } from "@/components/forms";
 import { AuthCard, Logo } from "@/components/layout/auth-card";
 import { GlobalSearch, QuickCreate } from "@/components/layout/global-search";
 import { NotificationBell } from "@/components/layout/notifications";
-import { ConfirmProvider, Failed, Person, useAction } from "@/components/shared";
+import { ConfirmProvider, Failed, Person, TestedProvider, useAction } from "@/components/shared";
 import { TaskPanel } from "@/components/tasks/task-panel";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ConfirmProvider>
+    <ConfirmProvider><TestedProvider>
       <FormProvider>
         <a href="#main" className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Skip to content</a>
         <aside className="no-print fixed inset-y-0 left-0 hidden w-56 flex-col bg-sidebar p-3 text-sidebar-foreground lg:flex">
@@ -97,6 +97,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <TaskPanel />
       </FormProvider>
-    </ConfirmProvider>
+    </TestedProvider></ConfirmProvider>
   );
 }

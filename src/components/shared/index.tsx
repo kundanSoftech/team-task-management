@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, ChevronDown, Inbox, Loader2 } from "lucide-react";
-import { createContext, useCallback, useContext, useId, useState } from "react";
+import { createContext, useCallback, useContext, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -208,5 +208,33 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         </AlertDialogContent>
       </AlertDialog>
     </ConfirmContext.Provider>
+  );
+}
+
+const TestedContext = createContext<() => Promise<boolean>>(async () => false);
+/** Asks "Have you tested this task?" before it is completed. Resolves to true only on Yes. */
+export const useAskTested = () => useContext(TestedContext);
+export function TestedProvider({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const settle = useRef<((yes: boolean) => void) | null>(null);
+  const ask = useCallback(() => new Promise<boolean>((resolve) => { settle.current?.(false); settle.current = resolve; setOpen(true); }), []);
+  const answer = (yes: boolean) => {
+    if (!settle.current) return;
+    settle.current(yes); settle.current = null; setOpen(false);
+    if (!yes) toast.info("Not completed. Test the task first, then mark it as completed.");
+  };
+  return (
+    <TestedContext.Provider value={ask}>
+      {children}
+      <AlertDialog open={open} onOpenChange={(o) => { if (!o) answer(false); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Have you tested this task?</AlertDialogTitle><AlertDialogDescription>Only tested tasks can be marked as completed.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={() => answer(false)}>No</Button>
+            <Button onClick={() => answer(true)}>Yes</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </TestedContext.Provider>
   );
 }

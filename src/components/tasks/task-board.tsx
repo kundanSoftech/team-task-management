@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Load, People, Pick, Pill } from "@/components/shared";
+import { Load, People, Pick, Pill, useAskTested } from "@/components/shared";
 import { BOARD_COLUMNS, TASK_STATUS } from "@/config/constants";
 import { useParamState } from "@/hooks/use-params";
 import { refresh, useQuery } from "@/hooks/use-query";
@@ -20,6 +20,7 @@ export function TaskBoard({ orgId, filters }: { orgId: string; filters: TaskFilt
   const me = useMe();
   const { manages } = useProjects();
   const { openTask } = useParamState();
+  const askTested = useAskTested();
   const [moves, setMoves] = useState<Moves>({}); // shown at once, dropped when the server has answered
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{ column: TaskStatus; before: string | null } | null>(null);
@@ -37,6 +38,7 @@ export function TaskBoard({ orgId, filters }: { orgId: string; filters: TaskFilt
     const prev = column[at - 1]?.position, next = column[at]?.position;
     const position = prev === undefined ? (next === undefined ? task.position : next - 1000) : next === undefined ? prev + 1000 : (prev + next) / 2;
     if (status === task.status && position === task.position) return;
+    if (status === "completed" && task.status !== "completed" && !(await askTested())) return;
     setMoves((m) => ({ ...m, [id]: { status, position } }));
     try {
       await mustChange(supabase.from("tasks").update({ status, position }).eq("id", id).select("id"));

@@ -14,7 +14,7 @@ Access is by invitation. There is no public registration.
 | Projects | Create, edit, archive, restore, delete, members, progress, activity |
 | Milestones | Dates, owner, status, timeline, progress; overdue ones show as delayed |
 | Sprints | Goal, dates, board, backlog, points, report, retrospective, start and complete |
-| Tasks | List, grid, board (drag and drop) and calendar (month, week, day). Several assignees, subtasks, files, comments, tags, hours, story points, activity. The chosen view is remembered. |
+| Tasks | List, grid, board (drag and drop) and calendar (month, week, day). Several assignees, subtasks, files, comments, tags, hours, story points, activity. The chosen view is remembered. Completing a task asks whether it was tested. |
 | Knowledge base | Markdown notes and saved commands with highlighting, copy, tags, pinning, private or shared |
 | Team | Invite, roles, activate and deactivate, project access, reset links, task counts |
 | Reports | Team, individual, project and sprint. Period, project, sprint, member, status and priority filters. CSV and print or PDF. Superusers only. |
@@ -71,9 +71,9 @@ npm run dev
 They run on your machine against a real Postgres 17 and PostgREST, never against the live project (`brew install postgresql@17 postgrest`, plus Google Chrome).
 
 ```bash
-npm run test:db            # 88 permission and reporting checks
+npm run test:db            # 95 permission and reporting checks
 ./tests/local/up.sh        # build and start the local stack, leave it running
-npm run test:e2e           # 52 browser checks, in another terminal
+npm run test:e2e           # 55 browser checks, in another terminal
 npm run typecheck && npm run lint
 ```
 
@@ -91,10 +91,11 @@ For a new repository: add the two secrets under **Settings > Secrets and variabl
 |---|---|---|---|---|
 | Projects they can see | All | Theirs | Theirs | Theirs |
 | Create projects | Yes | Yes, as manager | No | No |
-| Create tasks | Yes | In their projects | In their projects | In their projects, assigned to themselves |
+| Create tasks | Yes | In their projects | In their projects | In their projects, assigned to anyone |
 | Edit tasks | All | In their projects | In their projects | Tasks they created |
 | Edit projects, sprints, milestones | All | In their projects | In their projects | No |
-| Assign, move and delete tasks | All | In their projects | In their projects | No |
+| Assign people to tasks | All | In their projects | In their projects | Tasks they created |
+| Move tasks to another project, delete tasks | All | In their projects | In their projects | No |
 | Update tasks assigned to them | Yes | Yes | Yes | Status, hours, description |
 | Delete projects, manage members, reports | Yes | No | No | No |
 

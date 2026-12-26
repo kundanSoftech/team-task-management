@@ -1,6 +1,6 @@
 # Database and security
 
-Migrations live in `supabase/migrations/` and run in order: schema, logic, security, reporting, member tasks.
+Migrations live in `supabase/migrations/` and run in order: schema, logic, security, reporting, member tasks, member assignment.
 
 ## Tables
 
@@ -25,7 +25,8 @@ Views `project_overview`, `milestone_overview` and `sprint_overview` add progres
 - Column grants limit what can be updated: people can't change their email, role, sign-in dates or the text of a notification.
 - Membership helpers sit in the `private` schema, which the API doesn't expose.
 - `guard_task_update` limits assignees to status, hours, description and board position on tasks others created. People can edit everything on a task they created except its project.
-- `assign_creator` assigns a new task to its creator when they don't lead the project. Only leads can assign people, or move and delete tasks.
+- People can assign anyone active to a task they created, which also adds that person to the project. A new task with nobody chosen goes to its creator, unless they lead the project. Only leads can move or delete tasks.
+- The "Have you tested this task?" question is asked by the app, not enforced by the database.
 - `guard_signup` refuses accounts without a valid invitation once a superuser exists.
 - `guard_membership` keeps at least one active superuser, and only invited people can accept their own invitation.
 - Deactivating someone removes access on their next request, even with a session open.

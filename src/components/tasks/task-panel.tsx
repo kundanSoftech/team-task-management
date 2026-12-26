@@ -3,7 +3,7 @@
 import { Copy, Download, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForms } from "@/components/forms";
-import { Bar, Failed, Field, Loading, People, Person, Pick, Pill, useAction, useConfirm } from "@/components/shared";
+import { Bar, Failed, Field, Loading, People, Person, Pick, Pill, useAction, useConfirm, useAskTested } from "@/components/shared";
 import { ActivityList } from "@/components/shared/activity";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,7 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
   const form = useForms();
   const confirm = useConfirm();
   const { busy, run } = useAction();
+  const askTested = useAskTested();
   const manager = manages(task.project_id);
   const editor = manager || task.created_by === me.id || task.task_assignees.some((a) => a.user_id === me.id);
 
@@ -88,7 +89,7 @@ function TaskDetail({ task, close }: { task: Task; close: () => void }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {editor ? <Pick label="Status" value={task.status} disabled={busy} items={options(TASK_STATUS)}
-          onChange={(s) => run(() => mustChange(supabase.from("tasks").update({ status: s }).eq("id", task.id).select("id")), `Moved to ${TASK_STATUS[s as Task["status"]].label}`)} /> : <Pill kind="task" value={task.status} />}
+          onChange={async (s) => { if (s === "completed" && task.status !== "completed" && !(await askTested())) return; await run(() => mustChange(supabase.from("tasks").update({ status: s }).eq("id", task.id).select("id")), `Moved to ${TASK_STATUS[s as Task["status"]].label}`); }} /> : <Pill kind="task" value={task.status} />}
         <Pill kind="priority" value={task.priority} />
         {isOverdue(task) && <span className="text-sm font-medium text-st-red">Overdue</span>}
         <span className="ml-auto flex gap-1">

@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { createContext, useCallback, useContext, useState } from "react";
+import { useAskTested } from "@/components/shared";
 import { Field, MarkdownField, PeoplePick, Pick, useAction } from "@/components/forms/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -85,7 +86,7 @@ function usePeopleOptions() {
 
 function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Partial<Task>; close: () => void }) {
   const me = useMe();
-  const { name } = useMembers();
+  const askTested = useAskTested();
   const { projects: visible, managed, manages } = useProjects();
   const base = record ?? defaults;
   const full = !record || manages(record.project_id) || record.created_by === me.id; // other assignees may only edit progress fields
@@ -96,7 +97,7 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
     actual_hours: base?.actual_hours ?? null, story_points: base?.story_points ?? null,
     people: record?.task_assignees.map((a) => a.user_id) ?? [], tags: record?.task_tags.map((t) => t.tag).join(", ") ?? "",
   });
-  const assigns = v.project_id ? manages(v.project_id) : managed.length > 0; // only leads choose people; the database assigns a member's own task to them
+  const leads = v.project_id ? manages(v.project_id) : managed.length > 0;
   const { busy, run } = useAction();
   const plan = useQuery(v.project_id ? `plan-options:${v.project_id}` : null, async () => {
     const [milestones, sprints] = await Promise.all([
@@ -113,7 +114,7 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
     const { people, tags, ...task } = v;
     const fields = full ? task : { status: v.status, description: v.description, actual_hours: v.actual_hours };
     const ok = await run(() => must(supabase.rpc("save_task", {
-      p_id: record?.id ?? null, p_task: fields, p_assignees: full && assigns ? people : null, p_tags: full ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
+      p_id: record?.id ?? null, p_task: fields, p_assignees: full ? people : null, p_tags: full ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
     })), record ? "Task saved" : "Task created");
     if (ok) close();
   }
@@ -125,11 +126,11 @@ function TaskForm({ record, defaults, close }: { record?: Task; defaults?: Parti
       <Field label="Description" className="col-span-full">{(id) => <MarkdownField id={id} value={v.description} onChange={(description) => set({ description })} />}</Field>
       {full && <>
         <Field label="Project" error={errors.project_id}>{(id) => <Pick id={id} label="Choose a project" className="w-full" disabled={!!record && !manages(record.project_id)} value={v.project_id} onChange={(project_id) => set({ project_id, milestone_id: null, sprint_id: null })} items={projects.map((p) => ({ value: p.id, label: p.name }))} />}</Field>
-        <Field label="Assigned to">{(id) => assigns ? <PeoplePick id={id} value={v.people} onChange={(people) => set({ people })} /> : <Input id={id} disabled className="bg-card" value={record ? v.people.map(name).join(", ") || "Nobody" : "You"} />}</Field>
+        <Field label="Assigned to" hint={!record && !leads ? "Leave empty to assign it to yourself" : undefined}>{(id) => <PeoplePick id={id} value={v.people} onChange={(people) => set({ people })} />}</Field>
         <Field label="Milestone">{(id) => <Pick id={id} label="Milestone" className="w-full" empty="No milestone" disabled={!v.project_id} value={v.milestone_id} onChange={(milestone_id) => set({ milestone_id })} items={(plan.data?.milestones ?? []).map((m) => ({ value: m.id, label: m.name }))} />}</Field>
         <Field label="Sprint">{(id) => <Pick id={id} label="Sprint" className="w-full" empty="No sprint" disabled={!v.project_id} value={v.sprint_id} onChange={(sprint_id) => set({ sprint_id })} items={(plan.data?.sprints ?? []).filter((s) => s.status === "planned" || s.status === "active" || s.id === v.sprint_id).map((s) => ({ value: s.id, label: s.name }))} />}</Field>
       </>}
-      <Field label="Status">{(id) => <Pick id={id} label="Status" className="w-full" value={v.status} onChange={(s) => set({ status: s as Task["status"] })} items={options(TASK_STATUS)} />}</Field>
+      <Field label="Status">{(id) => <Pick id={id} label="Status" className="w-full" value={v.status} onChange={async (s) => { if (s !== "completed" || record?.status === "completed" || (await askTested())) set({ status: s as Task["status"] }); }} items={options(TASK_STATUS)} />}</Field>
       {full && <>
         <Field label="Priority">{(id) => <Pick id={id} label="Priority" className="w-full" value={v.priority} onChange={(p) => set({ priority: p as Task["priority"] })} items={options(PRIORITY)} />}</Field>
         <Field label="Start date">{(id) => <DateInput id={id} value={v.start_date} onChange={(start_date) => set({ start_date })} />}</Field>
